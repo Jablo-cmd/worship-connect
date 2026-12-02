@@ -39,6 +39,7 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
     const revisions = (revData ?? []) as RevisionRow[]
     const w = await loadWorking(supabase, org, serviceId)
     const roster = await loadRoster(supabase, org, serviceId)
+    const linkedReh = ((await supabase.from('rehearsals').select('id,title,starts_at,timezone,status').eq('service_id', serviceId).order('starts_at')).data ?? []) as { id: string; title: string; starts_at: string; timezone: string; status: string }[]
     const songByItem = new Map(w.songs.map((s) => [s.programme_item_id, s]))
     const libTitle = new Map(w.library.map((s) => [s.id, s.title]))
     const names = new Map(w.people.map((p) => [p.id, p.display_name]))
@@ -103,6 +104,13 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
             </section>
           )
         })()}
+
+        {linkedReh.length > 0 && (
+          <section aria-labelledby="h-linked" className="space-y-1 rounded-xl bg-white p-4 shadow">
+            <h2 id="h-linked" className="font-semibold">Rehearsals for this service</h2>
+            <ul className="text-sm">{linkedReh.map((x) => <li key={x.id}><Link href={`/w/${slug}/rehearsals/${x.id}`} className="font-medium text-indigo-700">{x.title}</Link><span className="ml-2 text-slate-600">{fmtWhen(x.starts_at, x.timezone)}</span>{x.status === 'cancelled' && <span className="ml-2 rounded bg-red-100 px-2 py-0.5 text-xs text-red-800">Cancelled</span>}</li>)}</ul>
+          </section>
+        )}
 
         <section aria-labelledby="h-rev" className="space-y-2 rounded-xl bg-white p-4 shadow">
           <h2 id="h-rev" className="font-semibold">Published revisions</h2>

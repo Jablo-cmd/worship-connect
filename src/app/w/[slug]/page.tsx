@@ -4,6 +4,7 @@ import { loadScopes } from '@/lib/scopes'
 import { LiveCard } from './live-card'
 import { fmtWhen } from '@/lib/tz'
 import { STATUS, type ScheduleRow } from '@/lib/roster'
+import type { MyRehearsal, MyTask } from '@/lib/rehearsals'
 import type { LiveStatus, NetInfo, NetRow } from '@/lib/network'
 
 type TM = { team_id: string; membership_id: string }
@@ -47,7 +48,9 @@ export default async function WorkspaceHome({ params }: { params: Promise<{ slug
   }
   const upcoming = [...latest.values()].sort((a, b) => a.starts_at.localeCompare(b.starts_at)).slice(0, 3)
   const mySchedule = (((await supabase.rpc('my_schedule', { p_org: org })).data ?? []) as ScheduleRow[]).filter((r) => r.service_status !== 'cancelled')
-  const waitingReply = mySchedule.filter((r) => r.response_status === 'pending').length
+  const myRehearsals = (((await supabase.rpc('my_rehearsals', { p_org: org })).data ?? []) as MyRehearsal[]).filter((r) => r.status === 'scheduled')
+  const myTasks = (((await supabase.rpc('my_tasks', { p_org: org })).data ?? []) as MyTask[])
+  const waitingReply = mySchedule.filter((r) => r.response_status === 'pending').length + myRehearsals.filter((r) => r.response_status === 'pending').length
   const net = ((netRes.data ?? []) as NetInfo[])[0]
   const liveRow = liveRes.data as LiveStatus | null
   const isLive = !!liveRow?.is_live && !!liveRow.live_until && new Date(liveRow.live_until) > new Date()
@@ -181,6 +184,20 @@ export default async function WorkspaceHome({ params }: { params: Promise<{ slug
         <section aria-labelledby="h-attn" className={card}>
           <h2 id="h-attn" className="font-semibold">Needs your attention</h2>
           <ul className="space-y-1 text-sm">{attention.map((a) => <li key={a.href}><Link href={a.href} className="text-indigo-700 underline">{a.text}</Link></li>)}</ul>
+        </section>
+      )}
+
+      {(myRehearsals.length > 0 || myTasks.length > 0) && (
+        <section aria-labelledby="h-reh" className={card}>
+          <h2 id="h-reh" className="font-semibold">Rehearsals and practice</h2>
+          {myRehearsals.slice(0, 2).map((r) => (
+            <Link key={r.participant_id} href={`/w/${slug}/rehearsals/${r.rehearsal_id}`} className="block rounded-lg border border-slate-200 p-3 hover:bg-slate-50">
+              <span className="font-medium text-indigo-700">{r.title}</span><span className="ml-2 text-sm text-slate-600">{fmtWhen(r.starts_at, r.timezone)}</span>
+              <span className={`ml-2 rounded px-2 py-0.5 text-xs ${STATUS[r.response_status].cls}`}>{STATUS[r.response_status].text}</span>
+              {r.song_count > 0 && <span className="mt-1 block text-sm text-slate-600">{r.song_count} {r.song_count === 1 ? 'song' : 'songs'} to rehearse</span>}
+            </Link>
+          ))}
+          {myTasks.length > 0 && <Link href={`/w/${slug}/schedule`} className="block rounded-lg bg-amber-50 p-3 text-sm text-amber-900"><strong>{myTasks.length}</strong> {myTasks.length === 1 ? 'practice task' : 'practice tasks'} to do: {myTasks.slice(0, 2).map((t) => t.title).join(', ')}{myTasks.length > 2 ? '…' : ''}</Link>}
         </section>
       )}
 
