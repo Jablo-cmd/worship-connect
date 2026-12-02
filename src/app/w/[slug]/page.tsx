@@ -1,3 +1,110 @@
-export default function WorkspaceHome() {
-  return <p className="text-slate-600">Dashboard coming in Phase 2: teams, availability and assignments. Use Members and Invitations to manage your people.</p>
+import Link from 'next/link'
+import { getMyMembership, getWorkspace } from '@/lib/workspace'
+import { loadScopes } from '@/lib/scopes'
+
+type TM = { team_id: string; membership_id: string }
+type Team = { id: string; name: string; category: string; department_id: string | null }
+
+const card = 'space-y-2 rounded-xl bg-white p-4 shadow'
+
+/** Personal dashboard. Everything is read through RLS as the signed-in member, so each person sees only what they are allowed to:
+ *  teammates follow the church's directory setting, and "needs attention" appears only for people who can see those rows. */
+export default async function WorkspaceHome({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params
+  const { supabase, ws } = await getWorkspace(slug)
+  const org = ws.organisation_id
+  const me = await getMyMembership(supabase, org)
+  const myId = me?.id ?? ''
+  const nowIso = new Date().toISOString()
+  const [mine, contact, myAssigns, roles, scopes, pendingInv, suspended, teamsRes, deps] = await Promise.all([
+    supabase.from('team_memberships').select('team_id,membership_id').eq('organisation_id', org).eq('membership_id', myId).eq('status', 'active'),
+    supabase.from('membership_contacts').select('phone,contact_email').eq('membership_id', myId).maybeSingle(),
+    supabase.from('membership_role_assignments').select('role_id,scope_type,campus_id,ministry_id,department_id,team_id,expires_at').eq('organisation_id', org).eq('membership_id', myId).is('revoked_at', null),
+    supabase.from('roles').select('id,name').or(`organisation_id.is.null,organisation_id.eq.${org}`),
+    loadScopes(supabase, org),
+    supabase.from('invitations').select('id', { count: 'exact', head: true }).eq('organisation_id', org).eq('status', 'pending').gt('expires_at', nowIso),
+    supabase.from('memberships').select('id', { count: 'exact', head: true }).eq('organisation_id', org).eq('status', 'suspended'),
+    supabase.from('teams').select('id,name,category,department_id').eq('organisation_id', org).is('archived_at', null),
+    supabase.from('departments').select('id,name').eq('organisation_id', org),
+  ])
+  const myTeamIds = ((mine.data ?? []) as TM[]).map((r) => r.team_id)
+  const mates = myTeamIds.length
+    ? (await supabase.from('team_memberships').select('team_id,membership_id').eq('organisation_id', org).eq('status', 'active').in('team_id', myTeamIds)).data as TM[] | null
+    : []
+  const memberRows = ((await supabase.from('memberships').select('id,display_name').eq('organisation_id', org).eq('status', 'active')).data ?? []) as { id: string; display_name: string }[]
+  const names = new Map(memberRows.map((m) => [m.id, m.display_name]))
+  const teamById = new Map(((teamsRes.data ?? []) as Team[]).map((t) => [t.id, t]))
+  const depName = new Map(((deps.data ?? []) as { id: string; name: string }[]).map((d) => [d.id, d.name]))
+  const roleName = new Map(((roles.data ?? []) as { id: string; name: string }[]).map((r) => [r.id, r.name]))
+  const scopeLabel = new Map(scopes.map((s) => [s.value, s.label]))
+
+  const c = contact.data as { phone: string | null; contact_email: string | null } | null
+  const needsContact = !c || (!c.phone && !c.contact_email)
+  const myRoles = ((myAssigns.data ?? []) as { role_id: string; scope_type: string; campus_id: string | null; ministry_id: string | null; department_id: string | null; team_id: string | null; expires_at: string | null }[])
+    .filter((a) => !a.expires_at || a.expires_at > nowIso)
+    .map((a) => {
+      const sid = a.campus_id ?? a.ministry_id ?? a.department_id ?? a.team_id
+      return { name: roleName.get(a.role_id) ?? 'Role', scope: a.scope_type === 'organisation' ? null : (scopeLabel.get(`${a.scope_type}:${sid}`) ?? a.scope_type) }
+    })
+  const pending = pendingInv.count ?? 0, susp = suspended.count ?? 0
+  const attention = [
+    pending > 0 && { href: `/w/${slug}/invitations`, text: `${pending} pending ${pending === 1 ? 'invitation' : 'invitations'}` },
+    susp > 0 && { href: `/w/${slug}/members`, text: `${susp} suspended ${susp === 1 ? 'member' : 'members'}` },
+  ].filter(Boolean) as { href: string; text: string }[]
+
+  return (
+    <div className="space-y-4">
+      <h1 className="text-xl font-semibold">Welcome{me ? `, ${me.display_name}` : ''}</h1>
+
+      {needsContact && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">
+          <span>Add your phone or email so your leaders can reach you.</span>
+          <Link href={`/w/${slug}/me`} className="font-medium text-indigo-700">Finish your profile</Link>
+        </div>
+      )}
+
+      <section aria-labelledby="h-teams" className={card}>
+        <h2 id="h-teams" className="font-semibold">Your teams</h2>
+        {myTeamIds.length === 0 && <p className="text-sm text-slate-600">You are not on a team yet. A leader can add you from the team page.</p>}
+        <ul className="space-y-2">
+          {myTeamIds.map((id) => teamById.get(id)).filter((t): t is Team => !!t).map((t) => {
+            const others = (mates ?? []).filter((m) => m.team_id === t.id && m.membership_id !== myId).map((m) => names.get(m.membership_id)).filter(Boolean) as string[]
+            return (
+              <li key={t.id}>
+                <Link href={`/w/${slug}/teams/${t.id}`} className="block rounded-lg border border-slate-200 p-3 hover:bg-slate-50">
+                  <span className="font-medium text-indigo-700">{t.name}</span>
+                  <span className="ml-2 rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{t.category}</span>
+                  {t.department_id && <span className="ml-2 text-xs text-slate-500">in {depName.get(t.department_id)}</span>}
+                  <span className="mt-1 block text-sm text-slate-600">
+                    {others.length ? `With ${others.slice(0, 4).join(', ')}${others.length > 4 ? ` and ${others.length - 4} more` : ''}` : 'No teammates listed'}
+                  </span>
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+
+      <section aria-labelledby="h-roles" className={card}>
+        <h2 id="h-roles" className="font-semibold">Your roles</h2>
+        {myRoles.length ? (
+          <ul className="flex flex-wrap gap-2">
+            {myRoles.map((r, i) => <li key={i} className="rounded-full bg-indigo-50 px-3 py-1 text-xs text-indigo-800">{r.name}{r.scope && <span className="text-indigo-600"> · {r.scope}</span>}</li>)}
+          </ul>
+        ) : <p className="text-sm text-slate-600">No roles yet.</p>}
+      </section>
+
+      {attention.length > 0 && (
+        <section aria-labelledby="h-attn" className={card}>
+          <h2 id="h-attn" className="font-semibold">Needs your attention</h2>
+          <ul className="space-y-1 text-sm">{attention.map((a) => <li key={a.href}><Link href={a.href} className="text-indigo-700 underline">{a.text}</Link></li>)}</ul>
+        </section>
+      )}
+
+      <section aria-labelledby="h-up" className={card}>
+        <h2 id="h-up" className="font-semibold">Upcoming</h2>
+        <p className="text-sm text-slate-600">Your services, rehearsals and assignments will appear here once service planning is available.</p>
+      </section>
+    </div>
+  )
 }
