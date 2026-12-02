@@ -1,6 +1,6 @@
 # Local development / CI configuration for the Supabase CLI.
 # Production settings are managed in the Supabase dashboard, not here.
-project_id = "fellowship"
+project_id = "fellowship-divine"
 
 [api]
 enabled = true

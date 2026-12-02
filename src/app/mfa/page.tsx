@@ -5,7 +5,7 @@ export default async function MfaPage({ searchParams }: { searchParams: Promise<
   const dest = next && next.startsWith('/') && !next.startsWith('//') ? next : '/workspaces'
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-6 p-4">
-      <p className="text-2xl font-bold text-indigo-700">Fellowship</p>
+      <p className="text-2xl font-bold text-indigo-700">Fellowship Divine</p>
       <MfaForm next={dest} />
     </main>
   )

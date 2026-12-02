@@ -1,4 +1,4 @@
-# Fellowship — Delivery Roadmap
+# Fellowship Divine — Delivery Roadmap
 
 **Version:** 1.0 | **Status:** Proposed sequence; no delivery dates committed
 

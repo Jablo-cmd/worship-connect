@@ -1,4 +1,4 @@
-# Fellowship — Database Testing Strategy
+# Fellowship Divine — Database Testing Strategy
 
 **Version:** 0.1 (draft for review) | **Status:** Proposed — specification only. No test exists yet; no security control may be described as implemented until its tests pass (`TECHNICAL_ARCHITECTURE.md` §17.7).
 

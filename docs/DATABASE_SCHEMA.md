@@ -1,4 +1,4 @@
-# Fellowship — Database Schema Specification
+# Fellowship Divine — Database Schema Specification
 
 **Version:** 0.1 (draft for review) | **Status:** Proposed — specification only. No migration exists; nothing here is implemented.
 

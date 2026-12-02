@@ -1,8 +1,8 @@
 {
-  "name": "fellowship",
+  "name": "fellowship-divine",
   "private": true,
   "version": "0.0.0",
-  "description": "Fellowship - database foundation, migrations and security tests",
+  "description": "Fellowship Divine - database foundation, migrations and security tests",
   "type": "module",
   "scripts": {
     "test": "vitest run",
