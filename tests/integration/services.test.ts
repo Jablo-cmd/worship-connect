@@ -29,7 +29,10 @@ describe('SVC-API: planning (owner) and viewing (member)', () => {
   it('an ordinary member cannot create, and cannot see the draft or any of its parts', async () => {
     const dan = await login('dan')
     expect((await dan.client.from('services').insert({ organisation_id: w.orgA, title: 'Sneaky', starts_at: when.toISOString(), ends_at: new Date(when.getTime() + 3600000).toISOString() })).error).not.toBeNull()
-    for (const t of ['services', 'service_programme_items', 'service_songs', 'service_song_sections', 'service_revisions']) expect(rows(await dan.client.from(t).select('*').eq('organisation_id', w.orgA)), t).toBe(0)
+    // The working-copy tables are empty for a member. Published revisions of OTHER services (made by suites running in parallel in this church)
+    // are legitimately visible, so the revision check is limited to this test's own draft.
+    for (const t of ['services', 'service_programme_items', 'service_songs', 'service_song_sections']) expect(rows(await dan.client.from(t).select('*').eq('organisation_id', w.orgA)), t).toBe(0)
+    expect(rows(await dan.client.from('service_revisions').select('*').eq('service_id', svc))).toBe(0)
     expect(denied(await dan.client.rpc('publish_service', { p_service: svc }))).toBe(true)
     expect((await dan.client.rpc('add_programme_item', { p_service: svc, p_type: 'prayer', p_title: 'Hax' })).error).not.toBeNull()
   })

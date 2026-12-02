@@ -3,6 +3,7 @@ import { SPACE_LABEL, getMyMembership, getMyOracle, getWorkspace } from '@/lib/w
 import { loadScopes } from '@/lib/scopes'
 import { LiveCard } from './live-card'
 import { fmtWhen } from '@/lib/tz'
+import { STATUS, type ScheduleRow } from '@/lib/roster'
 import type { LiveStatus, NetInfo, NetRow } from '@/lib/network'
 
 type TM = { team_id: string; membership_id: string }
@@ -45,6 +46,8 @@ export default async function WorkspaceHome({ params }: { params: Promise<{ slug
     const cur = latest.get(r.service_id); if (!cur || r.revision_number > cur.revision_number) latest.set(r.service_id, r)
   }
   const upcoming = [...latest.values()].sort((a, b) => a.starts_at.localeCompare(b.starts_at)).slice(0, 3)
+  const mySchedule = (((await supabase.rpc('my_schedule', { p_org: org })).data ?? []) as ScheduleRow[]).filter((r) => r.service_status !== 'cancelled')
+  const waitingReply = mySchedule.filter((r) => r.response_status === 'pending').length
   const net = ((netRes.data ?? []) as NetInfo[])[0]
   const liveRow = liveRes.data as LiveStatus | null
   const isLive = !!liveRow?.is_live && !!liveRow.live_until && new Date(liveRow.live_until) > new Date()
@@ -178,6 +181,20 @@ export default async function WorkspaceHome({ params }: { params: Promise<{ slug
         <section aria-labelledby="h-attn" className={card}>
           <h2 id="h-attn" className="font-semibold">Needs your attention</h2>
           <ul className="space-y-1 text-sm">{attention.map((a) => <li key={a.href}><Link href={a.href} className="text-indigo-700 underline">{a.text}</Link></li>)}</ul>
+        </section>
+      )}
+
+      {mySchedule.length > 0 && (
+        <section aria-labelledby="h-sched" className={card}>
+          <h2 id="h-sched" className="font-semibold">Where I am serving</h2>
+          {waitingReply > 0 && <p role="status" className="rounded-lg bg-amber-50 p-2 text-sm text-amber-900"><strong>{waitingReply}</strong> {waitingReply === 1 ? 'request is' : 'requests are'} waiting for your reply.</p>}
+          <ul className="space-y-2">
+            {mySchedule.slice(0, 3).map((r) => (
+              <li key={r.assignment_id}><Link href={`/w/${slug}/schedule`} className="block rounded-lg border border-slate-200 p-3 hover:bg-slate-50">
+                <span className="font-medium text-indigo-700">{r.service_title}</span><span className="ml-2 text-sm text-slate-600">{fmtWhen(r.starts_at, r.timezone)}</span>
+                <span className="mt-1 block text-sm text-slate-700">{r.position_name} <span className={`ml-1 rounded px-2 py-0.5 text-xs ${STATUS[r.response_status].cls}`}>{STATUS[r.response_status].text}</span></span></Link></li>
+            ))}
+          </ul>
         </section>
       )}
 

@@ -32,7 +32,7 @@ export type RevisionRow = {
   id: string; service_id: string; revision_number: number; kind: string; summary: string | null; is_material: boolean
   change_summary: string[]; title: string; starts_at: string; created_at: string
 }
-export type Access = { can_view: boolean; can_view_drafts: boolean; can_create: boolean; can_edit: boolean; can_publish: boolean; can_delete: boolean }
+export type Access = { can_view: boolean; can_view_drafts: boolean; can_create: boolean; can_edit: boolean; can_publish: boolean; can_delete: boolean; can_assign: boolean; can_manage_positions: boolean }
 
 export type EditItem = {
   id: string; position: number; item_type: string; title: string; instructions: string | null; planned_duration_seconds: number | null

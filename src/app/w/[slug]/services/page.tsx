@@ -10,7 +10,7 @@ export default async function ServicesPage({ params }: { params: Promise<{ slug:
   const { supabase, ws } = await getWorkspace(slug)
   const org = ws.organisation_id
   const [accRes, tzRes] = await Promise.all([supabase.rpc('my_service_access', { p_org: org }), supabase.from('organisations').select('timezone').eq('id', org).single()])
-  const access = ((accRes.data ?? []) as Access[])[0] ?? { can_view: false, can_view_drafts: false, can_create: false, can_edit: false, can_publish: false, can_delete: false }
+  const access = ((accRes.data ?? []) as Access[])[0] ?? { can_view: false, can_view_drafts: false, can_create: false, can_edit: false, can_publish: false, can_delete: false, can_assign: false, can_manage_positions: false }
   const tz = (tzRes.data as { timezone: string } | null)?.timezone ?? 'UTC'
   const now = new Date()
 

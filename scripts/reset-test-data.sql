@@ -18,11 +18,15 @@ alter table public.service_revisions        disable trigger service_revisions_im
 delete from platform.support_access_grants;
 delete from platform.takedown_requests;
 delete from platform.organisation_status_log;
+delete from public.service_assignment_private;
+delete from public.service_assignments;
+delete from public.member_unavailability;
 delete from public.service_revisions;
 delete from public.service_song_sections;
 delete from public.service_songs;
 delete from public.service_programme_items;
 delete from public.services;
+delete from public.positions;
 delete from public.church_live_status;
 delete from public.branch_invitations;
 delete from public.home_cell_meetings;

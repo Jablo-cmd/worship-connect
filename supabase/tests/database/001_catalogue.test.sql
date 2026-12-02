@@ -45,7 +45,7 @@ select is((select count(*) from pg_proc p join pg_namespace n on n.oid=p.proname
 -- CAT-07 tenant tables expose (organisation_id, id) as a unique target for composite foreign keys
 select is((select count(*) from information_schema.columns c where c.table_schema='public' and c.column_name='organisation_id'
            and c.table_name not in ('audit_events','invitation_tokens','invitation_teams','membership_contacts','organisation_settings','roles','membership_status_events','policy_acceptances',
-                                 'member_numbers','song_rights','song_tags','church_live_status')   -- append-only / 1:1 / junction leaf tables nothing references (the last three arrived with M-040/M-050)
+                                 'member_numbers','song_rights','song_tags','church_live_status','service_assignment_private')   -- append-only / 1:1 / junction leaf tables nothing references (the last three arrived with M-040/M-050)
            and c.table_name not like 'audit_events_%'
            and not exists (select 1 from pg_index i join pg_class t on t.oid=i.indrelid join pg_namespace n on n.oid=t.relnamespace
                            where n.nspname='public' and t.relname=c.table_name and i.indisunique
