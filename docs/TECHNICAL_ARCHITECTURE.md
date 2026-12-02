@@ -242,3 +242,35 @@ Paginate lists and messages; index observed query patterns; avoid unbounded real
 8. Review dependency maintenance and licences.
 9. Document deviations.
 10. Prefer incremental, reviewable changes.
+
+
+## 18. Global platform architecture
+
+Fellowship Divine serves both church organisations and individual believers. Extend the existing modular monolith with three logical scopes; these are domain boundaries, not separate services or databases.
+
+1. **Global identity scope:** one Supabase Auth identity and one global profile per person, plus account security and personal preferences.
+2. **Global fellowship scope:** public church profiles, follows, discoverable communities, community memberships, community content and global event participation.
+3. **Church workspace scope:** existing organisation/tenant data, explicit church memberships, roles, departments, teams, worship and operational modules.
+
+A global user can participate in all three scopes through the same account. A user may use global fellowship without belonging to any church workspace on the platform.
+
+### 18.1 Authorisation boundaries
+- Global identity/profile access is owner-scoped, except for explicitly published public profile fields.
+- Church workspace access continues to require active membership in the requested organisation and tenant-scoped permission/scope checks.
+- Community access is governed by that community's visibility and community-scoped membership/role, never by church membership alone.
+- Public communities are discoverable and immediately joinable without administrator approval (D-051). Private/unlisted communities require their own explicit access rules.
+- Following a church, joining a community or registering for an event must never create a church membership or grant church workspace access.
+- Church administrators cannot inspect a user's unrelated global follows, communities, event registrations, prayer activity or personal profile fields by virtue of their church role.
+- Do not use a single generic membership table to blur church, community and event relationships. Use distinct relationship tables or rigorously typed relationships with independent RLS policies.
+
+### 18.2 Public discovery and denomination neutrality
+Public church/community discovery reads only published, explicitly public fields. Churches and communities may self-describe their Christian tradition or denominational affiliation. Fellowship Divine does not enforce, endorse or rank denominations; default search and recommendation ordering must not privilege one tradition. Any filters must be transparent and user-controlled.
+
+### 18.3 Global data and internationalisation
+Global-facing entities should be designed for country codes (ISO 3166-1 alpha-2), language tags (BCP 47), IANA timezones and currencies (ISO 4217) where applicable. Store timestamps as timestamptz and preserve the event's timezone. Localise display, not canonical stored identifiers. Do not assume South African formats, currency or timezones globally.
+
+### 18.4 Community safety and privacy
+Community features require report/block flows, moderation actions, rate limits, abuse prevention, clear ownership and auditable enforcement. Public discovery must not make private member lists or private content public. Prayer, pastoral care and other sensitive content require explicit privacy levels and separate access design; never default these records to public. Do not ship global social content before moderation and privacy controls are ready.
+
+### 18.5 Implementation strategy
+Keep the current Next.js/TypeScript/Supabase/PostgreSQL modular monolith. Add domain modules such as communities, discovery, public-churches, events and global-profile with separate repositories, services and RLS policies. Do not introduce microservices or a second identity provider merely to support global fellowship. Inspect existing migrations and schema before adding tables; preserve the current church membership and tenant isolation model.
