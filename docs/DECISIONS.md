@@ -1,4 +1,4 @@
-# Worship Connect — Decision Log
+# Fellowship Divine — Decision Log
 
 Record confirmed direction, provisional decisions and open questions here. Update this file when a decision changes.
 
@@ -55,7 +55,7 @@ Mobile-first responsive web experience; defer native apps until product validati
 ## Open decisions
 
 ### D-012 — Final brand
-Is Worship Connect the final public name? Confirm visual identity, domain and tagline.
+**Status:** Accepted (2026-12-02): the product is called **Fellowship Divine**, positioned as an all-inclusive church management system with a space per department (see D-045). Visual identity, domain and tagline remain open. The repository name `worship-connect` is unchanged.
 
 ### D-013 — Onboarding
 Self-service church registration, invitation-led registration or approval/verification?
@@ -178,6 +178,41 @@ Status/category columns use `text` with `CHECK`, which is easier to evolve in mi
 ### D-043 — Data-subject access to restricted leader notes
 **Status:** Open — requires legal advice (risk R-9)  
 Members cannot read `member_private_notes` about themselves in the application; how access requests are satisfied must be decided with legal input.
+
+### D-044 — Oracle numbers (member numbers)
+**Status:** Accepted (2026-12-02)  
+Every membership receives a five-digit number (10000–99999), unique within its church, assigned by the database (`member_numbers`, M-050), immutable and never reused. It is an **identifier for leaders and registers, not a credential**: with only 90,000 values it is guessable, so it must never be used to sign in or prove identity. Visible to the member and to leaders who may see that member's contact details. Different churches may hold the same number. Rejected: sign-in by number (brute-forceable), manual assignment (collisions, no benefit yet).
+
+### D-045 — Department spaces
+**Status:** Accepted (2026-12-02)  
+A department has a `space` kind (`music`, `finance`, `operations`, `media`, `pastoral`, `general`). A person is a **department member** when they are on an active team inside a non-archived department, or hold a department-scoped role there. After one sign-in the home screen shows a tile per department the person belongs to (structure managers see all). `music` opens the worship tools (song library); the other kinds are empty spaces (people, teams, protection) until their modules exist. Finance features themselves remain out of scope (PRD §11).
+
+### D-046 — MFA for department members, enforced in the database
+**Status:** Accepted (2026-12-02); resolves D-027 for department members  
+Department members must hold a verified authenticator-app (TOTP) factor: the session JWT must carry `aal = aal2`. Ordinary members are never asked. Enforcement lives in `private.mfa_ok()`, applied inside `my_org_ids`, `my_org_array`, `is_member`, `my_membership_id`, `has_perm` and `has_perm_over_member` (M-051), so a password-only session sees an **empty church** even through direct API calls; the `/mfa` page is only the friendly path. `my_workspaces()` is deliberately ungated and reports `mfa_required` / `mfa_satisfied`. The requirement is `organisation_settings.require_mfa_for_department_members` (default on, platform-only to change; church admins cannot weaken it). Consequences: joining a department team immediately gates that person's password-only sessions; the first enrolment happens at that moment; a lost authenticator needs a platform operator to remove the factor (no self-service recovery yet). SMS codes rejected (cost, weaker). The older `require_aal2()` hook for privileged actions is unchanged and still inert.
+
+### D-047 — Home cells
+**Status:** Accepted (2026-12-02)  
+Home cells (small groups meeting in homes) are first-class and are **not departments**: cell members are ordinary members and never face the department MFA requirement (D-046). A cell has an area, an optional meeting day/time, an optional **approximate** location (the database column rounds to two decimals, about 1 km; no street address is stored), an optional parent cell (multiplication) and a status of active, inactive or closed. A person belongs to at most one active cell. Leaders and assistants run their own cell (roster, meeting reports); only `cells.manage` appoints leaders and creates cells. Pastors, admins and owners (`cells.view`) see the church-wide picture. **"Active"** combines the manual status with reporting: the status says whether a cell is meant to be running; **needs attention** flags an active cell with no meeting report in 30 days (a new cell gets the same grace period). Growth is derived from the data (cells started, multiplications, closures, attendance by month). The map uses OpenStreetMap tiles, which suit light use; heavy production use needs a tile provider agreement. Per-person attendance, campus-scoped pastors (`cells.view` is organisation-only for now) and editing a cell's location after creation are not built.
+
+### D-048 — Church networks: linked churches under a head office, with a live light
+**Status:** Accepted (2026-12-02)  
+A ministry such as Fellowship Divine Ministries (head office in Bedford View, branches in Boksburg, Vaal, Krugersdorp, Pretoria East, Atteridgeville and others) is a **network of independent churches**, each its own tenant with its own members, leaders and data. Rejected: modelling branches as campuses of one church (simpler, but the owner chose separate churches). Consequences and rules:
+* **Isolation is unchanged.** Linking adds no policy and no grant: a head office reads no row of a branch's tables. It reads **summaries** only, through `network_overview` and `network_cells` (M-055), which derive the network from the caller's own church and accept no client-supplied network id.
+* **What the head office sees:** church name, active member count, home-cell counts, cell names/areas/status/approximate location/headcount/last-met date, and whether the church is live. **Never** member names, contacts, messages, files, songs or finances. No leader names are included (revisit if the head office needs them).
+* **Consent from both sides.** The head office's Owner (`network.manage`) issues a single-use, hashed, 14-day code; the branch's Owner enters it after reading exactly what will be shared. Either side can end the link at any time and visibility stops immediately. Only headquarters hold `network.view` (Owner, Admin, Pastor); a branch pastor sees only their own church.
+* **Live light.** A leader with `live.manage` (Owner, Admin, Pastor, Worship Director) switches "service live" on with an optional title and a duration of 1 to 12 hours. It **expires by itself**, so a forgotten switch cannot leave a church "online" for days. Online means switched on and not expired. Ending it turns the light off at once. The head office's page refreshes every 30 seconds (polling; Realtime cannot authorise cross-church summaries).
+* **Audit.** Creating, inviting, linking, leaving and removing are all audit events (severity `security`) on the churches involved.
+* Not built: campus-scoped network roles, a head office editing or acting inside a branch, more than one level of hierarchy, automatic "online" from member activity, notifications when a church goes live.
+
+### D-049 — Services and setlists: working copy for planners, published revision for members
+**Status:** Accepted (2026-12-02)  
+A service has a **working copy** (programme items, songs, sections) that planners edit, and **immutable revisions** created only by publishing. Members read only the **latest published revision** (a JSON snapshot), never the working-copy tables, so a half-finished edit is never seen. Consequences:
+* A song chosen for a service **copies** the arrangement's key, tempo, time signature and sections; the library changing later never rewrites a plan, and a song used in any service cannot be deleted. Editing a service's key or structure never touches the library.
+* Publishing a changed service creates a new revision with a **plain-language change list** (time moved, item added or removed, key changed, order changed). `is_material` is recorded now so notifications can use it later; no notification is sent yet.
+* Cancelling a published service creates a "cancelled" revision, so members see the cancellation with its reason. Restoring returns it to a draft that members still see as cancelled until republished. Completed services are frozen.
+* Status is never client-writable; it changes only through `publish_service`, `cancel_service`, `restore_service`, `complete_service`. Permissions are the existing `services.*` set (worship directors create/edit/publish; pastors read drafts and publish; members view published). Campus-scoped holders are limited to their campus; a service with no campus needs organisation scope.
+* **Not in this slice:** assignments and member responses, service types/templates/recurring series, service notes, notifications of changes, per-service lyrics and charts (blocked on the copyright acceptance step, D-040), calendar views.
 
 ## Changing a decision
 

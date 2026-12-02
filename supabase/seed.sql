@@ -14,7 +14,12 @@ from (values
   ('felix',   'aaaaaaaa-0000-4000-8000-000000000007'::uuid), ('grace',  'aaaaaaaa-0000-4000-8000-000000000008'::uuid),
   ('heidi',   'aaaaaaaa-0000-4000-8000-000000000009'::uuid), ('ivan',   'aaaaaaaa-0000-4000-8000-000000000010'::uuid),
   ('judy',    'aaaaaaaa-0000-4000-8000-000000000011'::uuid), ('mallory','aaaaaaaa-0000-4000-8000-000000000012'::uuid),
-  ('nora',    'aaaaaaaa-0000-4000-8000-000000000013'::uuid)
+  ('nora',    'aaaaaaaa-0000-4000-8000-000000000013'::uuid),
+  -- dedicated to the MFA and network suites, which create churches of their own
+  ('priya',   'aaaaaaaa-0000-4000-8000-000000000014'::uuid), ('quentin','aaaaaaaa-0000-4000-8000-000000000015'::uuid),
+  ('rosa',    'aaaaaaaa-0000-4000-8000-000000000016'::uuid), ('sam',    'aaaaaaaa-0000-4000-8000-000000000017'::uuid),
+  ('tariq',   'aaaaaaaa-0000-4000-8000-000000000018'::uuid), ('uma',    'aaaaaaaa-0000-4000-8000-000000000019'::uuid),
+  ('vince',   'aaaaaaaa-0000-4000-8000-000000000020'::uuid), ('wendy',  'aaaaaaaa-0000-4000-8000-000000000021'::uuid)
 ) as u (name, id)
 on conflict (id) do nothing;
 

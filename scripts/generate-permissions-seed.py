@@ -13,6 +13,7 @@ import re, sys, pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MATRIX = ROOT / "docs" / "PERMISSIONS_MATRIX.md"
 OUT = ROOT / "supabase" / "migrations" / "20261127100013_authorisation_catalogue.sql"
+# Permissions added after the baseline live in matrix section 11; each subsection ships in its own forward-only migration.
 SCOPE = {"O": "organisation", "C": "campus", "M": "ministry", "D": "department", "T": "team"}
 ROLES = ["owner", "admin", "pastor", "worship_director", "department_leader", "team_leader", "production_lead", "member"]
 ROLE_DEF = {
@@ -43,6 +44,28 @@ def parse():
         for role, cell in zip(ROLES, [c.strip() for c in row.split("|")]):
             if cell == "✔": rp[role].append(key)
     return perms, rp
+
+CATEGORY = {"cells_permissions": "home_cells", "network_permissions": "network"}   # catalogue category per section-11 subsection
+
+def parse_ext():
+    """Section 11 subsections, each `### 11.N Title (M-0NN, file_slug)`, each shipping as its own forward-only migration."""
+    pm = MATRIX.read_text()
+    sec = pm[pm.index("## 11. Permissions added after the baseline"):]
+    out = []
+    for m in re.finditer(r"^### 11\.\d+ (.+?) \(M-(\d+), ([a-z_]+)\)\n(.*?)(?=^### 11\.|\Z)", sec, re.M | re.S):
+        title, num, slug, body = m.group(1), m.group(2), m.group(3), m.group(4)
+        perms = []
+        for line in body.splitlines():
+            pm_ = re.match(r"^\| `([a-z_.]+)` \| ([OCMDT ]+) \| (✔?)\s*\| (.+) \|$", line)
+            if pm_: perms.append((pm_.group(1), [SCOPE[x] for x in pm_.group(2).split()], bool(pm_.group(3)), pm_.group(4).replace("'", "''"), CATEGORY.get(slug, slug.replace("_permissions", ""))))
+        rp = {r: [] for r in ROLES}
+        for key, row in re.findall(r"^\| `([a-z_.]+)` \|(.*)\|$", body, re.M):
+            cells = [c.strip() for c in row.split("|")]
+            if len(cells) == len(ROLES):
+                for role, cell in zip(ROLES, cells):
+                    if cell == "✔": rp[role].append(key)
+        out.append((title, num, slug, perms, rp))
+    return out
 
 def arr(l): return "'{" + ",".join(l) + "}'"
 
@@ -111,10 +134,27 @@ def build():
     out.append("\n) as v (system_key, permission_key) join public.roles r on r.system_key = v.system_key;\n")
     return "".join(out)
 
+def build_ext(title, num, perms, rp):
+    out = [f"-- M-{num}: permissions added after the baseline ({title.lower()}). GENERATED from docs/PERMISSIONS_MATRIX.md section 11 by\n",
+           "-- scripts/generate-permissions-seed.py and verified by `npm run check:matrix`. Do not edit by hand.\n",
+           "set lock_timeout = '10s';\nset statement_timeout = '60s';\n\n",
+           "insert into public.permissions (key, description, category, allowed_scopes, is_sensitive) values\n"]
+    out.append(",\n".join(f"  ('{k}', '{d}', '{c}', {arr(s)}, {str(sens).lower()})" for k, s, sens, d, c in perms) + ";\n\n")
+    out.append("insert into public.role_permissions (role_id, permission_key)\nselect r.id, v.permission_key from (values\n")
+    out.append(",\n".join(f"  ('{r}', '{k}')" for r in ROLES for k in rp[r]))
+    out.append("\n) as v (system_key, permission_key) join public.roles r on r.system_key = v.system_key;\n")
+    return "".join(out)
+
+def ext_files():
+    return [(ROOT / "supabase" / "migrations" / f"20261202100{num}_{slug}.sql", build_ext(title, num, perms, rp)) for title, num, slug, perms, rp in parse_ext()]
+
 if __name__ == "__main__":
-    text = build()
+    text, exts = build(), ext_files()
     if "--check" in sys.argv:
-        if OUT.read_text() != text:
-            print("DRIFT: migration differs from PERMISSIONS_MATRIX.md. Run: python3 scripts/generate-permissions-seed.py"); sys.exit(1)
+        bad = [p.name for p, t in [(OUT, text)] + exts if not p.exists() or p.read_text() != t]
+        if bad:
+            print(f"DRIFT: {', '.join(bad)} differs from PERMISSIONS_MATRIX.md. Run: python3 scripts/generate-permissions-seed.py"); sys.exit(1)
         print("ok: permission/role seed matches PERMISSIONS_MATRIX.md"); sys.exit(0)
-    OUT.write_text(text); print(f"wrote {OUT.relative_to(ROOT)}")
+    OUT.write_text(text)
+    for p, t in exts: p.write_text(t)
+    print("wrote " + ", ".join(str(p.relative_to(ROOT)) for p in [OUT] + [p for p, _ in exts]))

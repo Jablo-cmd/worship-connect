@@ -1,4 +1,4 @@
-# Worship Connect — Technical Architecture
+# Fellowship Divine — Technical Architecture
 
 **Version:** 1.0 | **Status:** Proposed architecture baseline
 

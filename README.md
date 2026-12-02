@@ -1,8 +1,8 @@
-# Worship Connect
+# Fellowship Divine
 
-**A complete operating platform for worship ministries.**
+**The all-inclusive church management system.**
 
-Worship Connect is a multi-tenant SaaS platform for churches to organise people, prepare music, coordinate services, manage rehearsals, operate technical production and communicate in one shared workspace.
+Fellowship Divine is a multi-tenant SaaS platform that runs a whole church from one place. Every department (music, finance, operations, media, pastoral care and more) gets its own space behind a single sign-in, on top of a shared member database. Worship and music tooling is the first department module built; others follow.
 
 ## Product promise
 
@@ -27,7 +27,7 @@ Worship Connect is a multi-tenant SaaS platform for churches to organise people,
 - [Delivery roadmap](docs/ROADMAP.md)
 - [Architecture decisions](docs/DECISIONS.md)
 
-### Database specification (proposed — not yet approved or implemented)
+### Database specification (Phase 1 implemented; later phases proposed)
 
 - [Database architecture](docs/DATABASE_ARCHITECTURE.md) — findings, principles, decisions, risks, requirement traceability
 - [Database schema](docs/DATABASE_SCHEMA.md) — table inventory, columns, constraints, indexes, timestamps and deletion policy
@@ -58,15 +58,32 @@ npm run check:matrix                       # permission seed must match docs/PER
 - Never edit an applied migration: add a new one. Permission/role seed changes: edit the matrix, run
   `python3 scripts/generate-permissions-seed.py`, and add a corrective migration for deployed databases.
 
+## App, members and departments
+
+```bash
+npm ci
+cp .env.example .env.local     # set NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY from `supabase status`
+npm run dev                    # http://localhost:3000
+```
+
+- **Oracle number** — every member gets a 5-digit number per church (D-044). It identifies the member to leaders; it is not a password.
+- **Departments** — after signing in, members see a tile for each department they belong to (Music, Finance, Operations ...). Departments and their type are created under *Structure*; people join through a team inside the department.
+- **MFA** — anyone in a department must verify an authenticator-app code (D-046). It is enforced by the database. Turn on TOTP in the Auth dashboard for any real project (local config: `supabase/config.toml`). Ordinary members sign in with email and password only.
+- **Home cells** — pastors, admins and owners see how many cells are active, which need attention, where they are and how the network is growing; cell leaders run their own cell; members see theirs (D-047).
+- **Services and setlists** — worship directors plan the programme and pick songs (key, tempo and sections are copied from the library); pastors and directors publish; members see only the latest published version, with a plain-language list of what changed (D-049).
+- **Church network** — a head office (for example Fellowship Divine Ministries in Bedford View) links independent branch churches. Its pastors see each church's member count, home cells and a green "live" light when a leader has switched a service on. Linking needs both Owners' consent and exposes summaries only (D-048).
+- **Tests** — the API suite needs the service-role key (the shared fixtures switch the MFA gate off for the two shared test churches; `department-mfa.test.ts` and `003_oracle_departments_mfa.test.sql` test the gate itself).
+
 ## Initial technology direction
 
 Next.js, TypeScript, Supabase Auth, PostgreSQL, Row Level Security, Supabase Realtime, Supabase Storage, Tailwind CSS, shadcn/ui and Vercel. These are proposed choices and must be validated for compatibility, limits and cost before production.
 
 ## Project status
 
-- **Stage:** Product definition and architecture
-- **Implementation:** Not yet started
-- **Specification:** Initial baseline; subject to validation
+- **Stage:** Phase 1 (identity, tenancy, administration) built; Phases 2–3 started. **Not production-ready** (see `docs/DATABASE_MIGRATION_PLAN.md` §10.5).
+- **Implemented:** database foundation and security suites; Next.js app with sign-in, workspaces, invitations, members, structure, roles, directory, teams, profile, personal dashboard, oracle numbers, department spaces with MFA for department members, home cells (leaders' meeting reports; the pastor's counts, map and growth view), services and setlists (plan, publish revisions, print), a church network (head office sees every linked church's members, home cells and live light), and the song library core (metadata, rights, arrangements).
+- **Not yet built:** invitation e-mail delivery, notifications, lyrics/chord storage, services and assignments, rehearsals, communication, production, reports.
+- **Specification:** baseline plus the database specification; subject to validation
 
 Documentation describes intended behaviour; it does not mean functionality or security controls have already been implemented.
 
@@ -83,4 +100,4 @@ Documentation describes intended behaviour; it does not mean functionality or se
 9. Avoid unnecessary dependencies and scope changes.
 10. Never commit secrets or real sensitive test data.
 
-The working product name is **Worship Connect**, matching the repository. Final brand identity remains open.
+The product name is **Fellowship Divine** (decided 2026-12-02, first "Fellowship", then "Fellowship Divine"). The GitHub repository is still named `worship-connect`; renaming it is a separate, optional step. Visual identity and domain remain open.

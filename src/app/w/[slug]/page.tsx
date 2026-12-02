@@ -1,0 +1,206 @@
+import Link from 'next/link'
+import { SPACE_LABEL, getMyMembership, getMyOracle, getWorkspace } from '@/lib/workspace'
+import { loadScopes } from '@/lib/scopes'
+import { LiveCard } from './live-card'
+import { fmtWhen } from '@/lib/tz'
+import type { LiveStatus, NetInfo, NetRow } from '@/lib/network'
+
+type TM = { team_id: string; membership_id: string }
+type Dept = { department_id: string; name: string; space: string; description: string | null; is_member: boolean }
+type Team = { id: string; name: string; category: string; department_id: string | null }
+
+const card = 'space-y-2 rounded-xl bg-white p-4 shadow'
+
+/** Personal dashboard. Everything is read through RLS as the signed-in member, so each person sees only what they are allowed to:
+ *  teammates follow the church's directory setting, and "needs attention" appears only for people who can see those rows. */
+export default async function WorkspaceHome({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params
+  const { supabase, ws } = await getWorkspace(slug)
+  const org = ws.organisation_id
+  const me = await getMyMembership(supabase, org)
+  const myId = me?.id ?? ''
+  const nowIso = new Date().toISOString()
+  const [netRes, liveRes, cellAccess, deptRes, mine, contact, myAssigns, roles, scopes, pendingInv, suspended, teamsRes, deps] = await Promise.all([
+    supabase.rpc('my_network', { p_org: org }),
+    supabase.from('church_live_status').select('is_live,title,live_since,live_until').eq('organisation_id', org).maybeSingle(),
+    supabase.rpc('my_cell_access', { p_org: org }),
+    supabase.rpc('my_departments', { p_org: org }),
+    supabase.from('team_memberships').select('team_id,membership_id').eq('organisation_id', org).eq('membership_id', myId).eq('status', 'active'),
+    supabase.from('membership_contacts').select('phone,contact_email').eq('membership_id', myId).maybeSingle(),
+    supabase.from('membership_role_assignments').select('role_id,scope_type,campus_id,ministry_id,department_id,team_id,expires_at').eq('organisation_id', org).eq('membership_id', myId).is('revoked_at', null),
+    supabase.from('roles').select('id,name').or(`organisation_id.is.null,organisation_id.eq.${org}`),
+    loadScopes(supabase, org),
+    supabase.from('invitations').select('id', { count: 'exact', head: true }).eq('organisation_id', org).eq('status', 'pending').gt('expires_at', nowIso),
+    supabase.from('memberships').select('id', { count: 'exact', head: true }).eq('organisation_id', org).eq('status', 'suspended'),
+    supabase.from('teams').select('id,name,category,department_id').eq('organisation_id', org).is('archived_at', null),
+    supabase.from('departments').select('id,name').eq('organisation_id', org),
+  ])
+  const [revRes, tzRes] = await Promise.all([
+    supabase.from('service_revisions').select('service_id,revision_number,kind,is_material,title,starts_at').eq('organisation_id', org).gte('starts_at', new Date(new Date().getTime() - 3 * 3600000).toISOString()).order('starts_at').limit(40),
+    supabase.from('organisations').select('timezone').eq('id', org).single(),
+  ])
+  const tz = (tzRes.data as { timezone: string } | null)?.timezone ?? 'UTC'
+  const latest = new Map<string, { service_id: string; revision_number: number; kind: string; is_material: boolean; title: string; starts_at: string }>()
+  for (const r of (revRes.data ?? []) as { service_id: string; revision_number: number; kind: string; is_material: boolean; title: string; starts_at: string }[]) {
+    const cur = latest.get(r.service_id); if (!cur || r.revision_number > cur.revision_number) latest.set(r.service_id, r)
+  }
+  const upcoming = [...latest.values()].sort((a, b) => a.starts_at.localeCompare(b.starts_at)).slice(0, 3)
+  const net = ((netRes.data ?? []) as NetInfo[])[0]
+  const liveRow = liveRes.data as LiveStatus | null
+  const isLive = !!liveRow?.is_live && !!liveRow.live_until && new Date(liveRow.live_until) > new Date()
+  const netRows = net?.can_view ? (((await supabase.rpc('network_overview', { p_org: org })).data ?? []) as NetRow[]) : []
+  const cellAcc = ((cellAccess.data ?? []) as { can_view: boolean; can_manage: boolean; my_cell_id: string | null }[])[0]
+  const cellSummary = cellAcc?.can_view ? ((await supabase.rpc('home_cell_summary', { p_org: org })).data as { active_cells: number; needs_attention: number; members_in_cells: number }[] | null)?.[0] : undefined
+  const myCell = cellAcc?.my_cell_id ? (await supabase.from('home_cells').select('id,name').eq('id', cellAcc.my_cell_id).maybeSingle()).data as { id: string; name: string } | null : null
+  const oracle = myId ? await getMyOracle(supabase, myId) : null
+  const depts = ((deptRes.data ?? []) as Dept[])
+  const myTeamIds = ((mine.data ?? []) as TM[]).map((r) => r.team_id)
+  const mates = myTeamIds.length
+    ? (await supabase.from('team_memberships').select('team_id,membership_id').eq('organisation_id', org).eq('status', 'active').in('team_id', myTeamIds)).data as TM[] | null
+    : []
+  const memberRows = ((await supabase.from('memberships').select('id,display_name').eq('organisation_id', org).eq('status', 'active')).data ?? []) as { id: string; display_name: string }[]
+  const names = new Map(memberRows.map((m) => [m.id, m.display_name]))
+  const teamById = new Map(((teamsRes.data ?? []) as Team[]).map((t) => [t.id, t]))
+  const depName = new Map(((deps.data ?? []) as { id: string; name: string }[]).map((d) => [d.id, d.name]))
+  const roleName = new Map(((roles.data ?? []) as { id: string; name: string }[]).map((r) => [r.id, r.name]))
+  const scopeLabel = new Map(scopes.map((s) => [s.value, s.label]))
+
+  const c = contact.data as { phone: string | null; contact_email: string | null } | null
+  const needsContact = !c || (!c.phone && !c.contact_email)
+  const myRoles = ((myAssigns.data ?? []) as { role_id: string; scope_type: string; campus_id: string | null; ministry_id: string | null; department_id: string | null; team_id: string | null; expires_at: string | null }[])
+    .filter((a) => !a.expires_at || a.expires_at > nowIso)
+    .map((a) => {
+      const sid = a.campus_id ?? a.ministry_id ?? a.department_id ?? a.team_id
+      return { name: roleName.get(a.role_id) ?? 'Role', scope: a.scope_type === 'organisation' ? null : (scopeLabel.get(`${a.scope_type}:${sid}`) ?? a.scope_type) }
+    })
+  const pending = pendingInv.count ?? 0, susp = suspended.count ?? 0
+  const attention = [
+    pending > 0 && { href: `/w/${slug}/invitations`, text: `${pending} pending ${pending === 1 ? 'invitation' : 'invitations'}` },
+    susp > 0 && { href: `/w/${slug}/members`, text: `${susp} suspended ${susp === 1 ? 'member' : 'members'}` },
+  ].filter(Boolean) as { href: string; text: string }[]
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h1 className="text-xl font-semibold">Welcome{me ? `, ${me.display_name}` : ''}</h1>
+        {oracle && <p className="text-sm text-slate-600">Your oracle number: <span className="font-mono font-semibold text-slate-900">{oracle}</span></p>}
+      </div>
+
+      {netRows.length > 0 && (
+        <Link href={`/w/${slug}/network`} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-4 shadow hover:bg-slate-50">
+          <span className="flex items-center gap-2 font-semibold">
+            <span className="relative inline-flex h-3 w-3" aria-hidden="true">
+              {netRows.some((r) => r.is_live) && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-400 opacity-75" />}
+              <span className={`relative inline-flex h-3 w-3 rounded-full ${netRows.some((r) => r.is_live) ? 'bg-green-600' : 'bg-slate-300'}`} />
+            </span>
+            {net?.group_name}
+          </span>
+          <span className="text-sm text-slate-700">{netRows.filter((r) => r.is_live).length} of {netRows.length} churches live · {netRows.reduce((n, r) => n + r.members, 0)} members · {netRows.reduce((n, r) => n + r.cells_active, 0)} active cells</span>
+        </Link>
+      )}
+
+      {(isLive || net?.can_set_live) && <LiveCard slug={slug} live={isLive} since={isLive ? liveRow!.live_since : null} title={isLive ? liveRow!.title : null} canSet={!!net?.can_set_live} />}
+
+      {(cellSummary || myCell) && (
+        <section aria-labelledby="h-cells" className="space-y-2 rounded-xl bg-white p-4 shadow">
+          <h2 id="h-cells" className="font-semibold">Home cells</h2>
+          {cellSummary && (
+            <Link href={`/w/${slug}/cells`} className="block rounded-lg border border-slate-200 p-3 hover:bg-slate-50">
+              <span className="text-2xl font-bold text-indigo-700">{cellSummary.active_cells}</span>
+              <span className="ml-2 text-sm text-slate-700">active home cells · {cellSummary.members_in_cells} people</span>
+              {cellSummary.needs_attention > 0 && <span className="ml-2 rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-800">{cellSummary.needs_attention} need attention</span>}
+              <span className="mt-1 block text-xs text-slate-500">Open the map, growth and every cell</span>
+            </Link>
+          )}
+          {myCell && <p className="text-sm">Your home cell: <Link href={`/w/${slug}/cells/${myCell.id}`} className="font-medium text-indigo-700">{myCell.name}</Link></p>}
+        </section>
+      )}
+
+      <section aria-labelledby="h-depts" className="space-y-2">
+        <h2 id="h-depts" className="font-semibold">Departments</h2>
+        {depts.length === 0
+          ? <p className="rounded-xl bg-white p-4 text-sm text-slate-600 shadow">You are not in a department yet. When a leader adds you to a department team, its tile appears here.</p>
+          : (
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {depts.map((d) => (
+                <li key={d.department_id}>
+                  <Link href={`/w/${slug}/d/${d.department_id}`} className="block h-full rounded-xl bg-white p-4 shadow hover:bg-slate-50">
+                    <span className="text-lg font-semibold text-indigo-700">{d.name}</span>
+                    <span className="ml-2 rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{SPACE_LABEL[d.space] ?? d.space}</span>
+                    {d.description && <span className="mt-1 block text-sm text-slate-600">{d.description}</span>}
+                    {!d.is_member && <span className="mt-1 block text-xs text-slate-500">You can open this because you manage the church structure.</span>}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+      </section>
+
+      {needsContact && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">
+          <span>Add your phone or email so your leaders can reach you.</span>
+          <Link href={`/w/${slug}/me`} className="font-medium text-indigo-700">Finish your profile</Link>
+        </div>
+      )}
+
+      <section aria-labelledby="h-teams" className={card}>
+        <h2 id="h-teams" className="font-semibold">Your teams</h2>
+        {myTeamIds.length === 0 && <p className="text-sm text-slate-600">You are not on a team yet. A leader can add you from the team page.</p>}
+        <ul className="space-y-2">
+          {myTeamIds.map((id) => teamById.get(id)).filter((t): t is Team => !!t).map((t) => {
+            const others = (mates ?? []).filter((m) => m.team_id === t.id && m.membership_id !== myId).map((m) => names.get(m.membership_id)).filter(Boolean) as string[]
+            return (
+              <li key={t.id}>
+                <Link href={`/w/${slug}/teams/${t.id}`} className="block rounded-lg border border-slate-200 p-3 hover:bg-slate-50">
+                  <span className="font-medium text-indigo-700">{t.name}</span>
+                  <span className="ml-2 rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{t.category}</span>
+                  {t.department_id && <span className="ml-2 text-xs text-slate-500">in {depName.get(t.department_id)}</span>}
+                  <span className="mt-1 block text-sm text-slate-600">
+                    {others.length ? `With ${others.slice(0, 4).join(', ')}${others.length > 4 ? ` and ${others.length - 4} more` : ''}` : 'No teammates listed'}
+                  </span>
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+
+      <section aria-labelledby="h-roles" className={card}>
+        <h2 id="h-roles" className="font-semibold">Your roles</h2>
+        {myRoles.length ? (
+          <ul className="flex flex-wrap gap-2">
+            {myRoles.map((r, i) => <li key={i} className="rounded-full bg-indigo-50 px-3 py-1 text-xs text-indigo-800">{r.name}{r.scope && <span className="text-indigo-600"> · {r.scope}</span>}</li>)}
+          </ul>
+        ) : <p className="text-sm text-slate-600">No roles yet.</p>}
+      </section>
+
+      {attention.length > 0 && (
+        <section aria-labelledby="h-attn" className={card}>
+          <h2 id="h-attn" className="font-semibold">Needs your attention</h2>
+          <ul className="space-y-1 text-sm">{attention.map((a) => <li key={a.href}><Link href={a.href} className="text-indigo-700 underline">{a.text}</Link></li>)}</ul>
+        </section>
+      )}
+
+      <section aria-labelledby="h-up" className={card}>
+        <h2 id="h-up" className="font-semibold">Upcoming</h2>
+        {upcoming.length === 0
+          ? <p className="text-sm text-slate-600">No services have been published yet. Assignments and rehearsals will appear here once they are available.</p>
+          : (
+            <ul className="space-y-2">
+              {upcoming.map((u) => (
+                <li key={u.service_id}>
+                  <Link href={`/w/${slug}/services/${u.service_id}`} className="block rounded-lg border border-slate-200 p-3 hover:bg-slate-50">
+                    <span className="font-medium text-indigo-700">{u.title}</span>
+                    <span className="ml-2 text-sm text-slate-600">{fmtWhen(u.starts_at, tz)}</span>
+                    {u.kind === 'cancelled' && <span className="ml-2 rounded bg-red-100 px-2 py-0.5 text-xs text-red-800">Cancelled</span>}
+                    {u.kind === 'amended' && u.is_material && <span className="ml-2 rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-800">Updated</span>}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        <Link href={`/w/${slug}/services`} className="text-sm text-indigo-700 underline">All services</Link>
+      </section>
+    </div>
+  )
+}

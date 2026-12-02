@@ -1,4 +1,4 @@
-# Worship Connect — Database Architecture
+# Fellowship Divine — Database Architecture
 
 **Version:** 0.1 (draft for review) | **Status:** Proposed — specification only; nothing here is implemented.
 

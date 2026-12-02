@@ -1,4 +1,4 @@
-# Worship Connect — Database Migration Plan
+# Fellowship Divine — Database Migration Plan
 
 **Version:** 0.1 (draft for review) | **Status:** Proposed — **no migration exists and none should be created until this specification is approved.**
 
@@ -395,3 +395,30 @@ Test-code defects found along the way (not product defects): a NUL byte in a fil
 4. **Review:** independent security review of every `SECURITY DEFINER` function and policy; penetration test (tenant isolation, invitations, storage, realtime); legal decisions D-016/D-033/D-040/D-043.
 5. **MFA is deferred by decision** (D-027): the `require_aal2()` hook exists and is inert.
 6. **Performance** was measured at SQL level on a local database (spike S-4); repeat on production-class hardware at realistic volumes before launch.
+
+## 11. Addendum (2026-12-02): music core, oracle numbers, department spaces and MFA
+
+* **M-040…M-043** (music core, arrangements, RLS, section-move fix): arrived on the app branch; their API suite (`music.test.ts`) had not run in CI at the time of writing.
+* **M-050** `member_numbers` + assignment trigger + backfill. **M-051** `departments.space`, `organisation_settings.require_mfa_for_department_members`, the MFA gate inside the authorisation helpers, `my_workspaces()` (now returns `mfa_required`, `mfa_satisfied`), `my_departments()`, `department_roster()`. Decisions D-044…D-046.
+* **Rollout effect:** M-051 turns the gate on for every existing church. Anyone already on a department team must enrol an authenticator app at their next visit.
+* **Verified locally (Postgres 16 with a mocked Supabase layer, not a real Supabase stack):** all migrations apply; `001_catalogue` 37/37; `002_functions_and_triggers` 31/31; new `003_oracle_departments_mfa` 41/41 (and 7 of them fail when the gate is removed). **Not run:** the Vitest API suites (need a Supabase stack), including the new `department-mfa.test.ts`, which drives real TOTP enrolment.
+* **Known limits:** no self-service recovery of a lost authenticator; oracle-number space exhaustion (90,000 per church) raises `oracle_numbers_exhausted` but its fallback path is untested; the gate adds two indexed lookups to each permission check for password-only sessions of ordinary members (aal2 sessions short-circuit).
+
+## 12. Addendum (2026-12-02): home cells
+
+* **M-052** adds permissions `cells.view` / `cells.manage` (generated from `PERMISSIONS_MATRIX.md` §11 into their own migration, so the baseline M-013 is untouched; `npm run check:matrix` verifies both). **M-053** adds `home_cells`, `home_cell_members`, `home_cell_meetings`, their RLS, and the functions `home_cell_overview`, `home_cell_summary`, `home_cell_trend`, `my_cell_access`. Decision D-047.
+* **Verified locally** (Postgres 16 with a mocked Supabase layer): all migrations apply; `001_catalogue` 37/37 (counts updated to 47 permissions / 200 grants); `002` 31/31; `003` 41/41; new `004_home_cells` 49/49, and 6 fail when the leader-promotion guard is removed and 4 when the cell visibility policy is widened. **Not run:** the Vitest API suites, including the new `cells.test.ts`; the map was not exercised in a browser (the growth chart was rendered and checked).
+* **Known limits:** `cells.view` is organisation-scoped only; no per-person attendance; a cell's location can be set only when it is created; map tiles come from OpenStreetMap's public servers.
+
+## 13. Addendum (2026-12-02): church network and live status
+
+* **M-054** permissions `network.view`, `network.manage`, `live.manage` (generated from `PERMISSIONS_MATRIX.md` §11.2; each §11 subsection now ships as its own migration, so M-013 and M-052 are untouched). **M-055** `church_groups`, `organisations.group_id/group_role`, `branch_invitations`, `church_live_status`, and the functions `create_church_group`, `create_branch_invitation`, `revoke_branch_invitation`, `accept_branch_invitation`, `leave_church_group`, `remove_branch`, `set_live_status`, `my_network`, `network_overview`, `network_cells`. Decision D-048.
+* **Seed:** `supabase/seed.sql` gains eight dedicated synthetic users (priya … wendy) so the MFA and network suites can create churches without disturbing the shared fixtures.
+* **Verified locally** (Postgres 16 with a mocked Supabase layer): all migrations apply; `001_catalogue` 37/37 (50 permissions, 208 grants; `church_groups` registered as server-only); `002` 31/31; `003` 41/41; `004` 49/49; new `005_church_network` 65/65, with 7 failing when the head-office permission and role check is removed and 4 when invitation expiry is ignored. **Not run:** the Vitest API suites, including `network.test.ts`; the network and live-light screens were built and type-checked but not opened in a browser.
+* **Review before real use:** these functions are the first deliberate cross-tenant reads. They need the independent security review already required for every `SECURITY DEFINER` function (§10.5), with attention to `network_group_of_hq` and the two summary functions.
+
+## 14. Addendum (2026-12-02): services and setlists
+
+* **M-056** adds `services`, `service_programme_items`, `service_songs`, `service_song_sections`, `service_revisions` and the functions `add_programme_item`, `add_song_to_service`, `move_programme_item`, `duplicate_service`, `publish_service`, `cancel_service`, `restore_service`, `complete_service`, `my_service_access`. No new permissions (the baseline `services.*` set is used). Decision D-049.
+* **Verified locally** (Postgres 16 with a mocked Supabase layer): all migrations apply; `001_catalogue` 37/37; `002` 31/31; `003` 41/41; `004` 49/49; `005` 65/65; new `006_services` 71/71, and each of four deliberate breakages (no change marker, members seeing every revision, editable revisions, an open working copy) makes tests fail. The plan view was rendered with the app's real stylesheet and checked; the editor screens were type-checked and built but not opened in a browser. **Not run:** the Vitest API suites, including `services.test.ts`.
+* **Known limits:** no assignments or responses, templates, recurrence, notifications or per-service lyrics yet; dates are entered in the church's time zone through the `organisations.timezone` setting (there is no screen to change it).

@@ -1,4 +1,4 @@
-# Worship Connect — Row Level Security Specification
+# Fellowship Divine — Row Level Security Specification
 
 **Version:** 0.1 (draft for review) | **Status:** Proposed — specification only. **No policy described here is implemented or tested.** Per `SECURITY_AND_PRIVACY.md` and `TECHNICAL_ARCHITECTURE.md` §17, no control may be described as implemented until its tests pass.
 

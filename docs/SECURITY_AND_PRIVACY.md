@@ -1,4 +1,4 @@
-# Worship Connect — Security and Privacy Baseline
+# Fellowship Divine — Security and Privacy Baseline
 
 **Version:** 1.0 | **Status:** Mandatory implementation requirements
 

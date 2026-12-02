@@ -1,4 +1,4 @@
-# Worship Connect — Permissions Matrix
+# Fellowship Divine — Permissions Matrix
 
 **Version:** 0.1 (draft for review) | **Status:** Proposed — specification only; nothing here is implemented or tested.
 
@@ -331,3 +331,39 @@ A friendlier read of the matrix. **V** view · **E** edit · **C** create/delete
 * No role other than Owner holds `org.ownership.manage`.
 * No role other than Owner/Admin holds `roles.manage`, `members.suspend`, `audit.view`, `files.manage`.
 * No role (including Owner, Admin and platform staff) can read a conversation of which they are not a participant.
+
+---
+
+## 11. Permissions added after the baseline
+
+The baseline catalogue (§2, 45 permissions) is frozen in migration M-013. Later features add permissions here, each shipped in its own forward-only migration generated from this section by `scripts/generate-permissions-seed.py`. §2 and §4 keep describing the baseline only.
+
+### 11.1 Home cells (M-052, cells_permissions)
+
+| Key | Allowed scopes | Sens. | Grants |
+|---|---|---|---|
+| `cells.view` | O | ✔ | See every home cell in the church: status, area, approximate location, leader, member counts, meeting reports, summary numbers, map and growth trend. Members of a cell always see their own cell without this permission. |
+| `cells.manage` | O | | Create home cells, edit any cell, appoint leaders, add or remove members and file or correct meeting reports for any cell. A cell's own leader and assistant can edit that cell, add members (not leaders) and file its meeting reports without this permission. |
+
+| Permission | Owner | Admin | Pastor | Worship Director | Dept Leader | Team Leader | Production Lead | Member |
+|---|---|---|---|---|---|---|---|---|
+| `cells.view` | ✔ | ✔ | ✔ | — | — | — | — | — |
+| `cells.manage` | ✔ | ✔ | ✔ | — | — | — | — | — |
+
+Home cells are **not** departments: belonging to a cell never triggers the department MFA requirement (D-046).
+
+### 11.2 Church network and live status (M-054, network_permissions)
+
+| Key | Allowed scopes | Sens. | Grants |
+|---|---|---|---|
+| `network.view` | O | ✔ | **Headquarters only.** See summary information for every church linked under this headquarters: member counts, home-cell counts, cell names, areas, status and approximate locations, and each church's live status. Never member names, contact details, messages, files or finances. |
+| `network.manage` | O | ✔ | Create a church network (making this church the headquarters), invite churches to join it, remove a branch, accept an invitation to join a network as a branch, and leave a network. Linking gives the headquarters the visibility described under `network.view`, so only the Owner holds it. |
+| `live.manage` | O | | Switch this church's "service live" status on or off. It also expires by itself after the chosen number of hours. |
+
+| Permission | Owner | Admin | Pastor | Worship Director | Dept Leader | Team Leader | Production Lead | Member |
+|---|---|---|---|---|---|---|---|---|
+| `network.view` | ✔ | ✔ | ✔ | — | — | — | — | — |
+| `network.manage` | ✔ | — | — | — | — | — | — | — |
+| `live.manage` | ✔ | ✔ | ✔ | ✔ | — | — | — | — |
+
+A church's **network status** (headquarters or branch) never changes who can see its own data: every other table keeps its tenant isolation. The headquarters reads the aggregates above only through the functions in M-055, and the branch's Owner can leave the network at any time.
