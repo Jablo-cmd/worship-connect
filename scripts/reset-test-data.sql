@@ -16,6 +16,12 @@ alter table platform.organisation_status_log disable trigger organisation_status
 delete from platform.support_access_grants;
 delete from platform.takedown_requests;
 delete from platform.organisation_status_log;
+delete from public.arrangement_sections;
+delete from public.song_arrangements;
+delete from public.song_tags;
+delete from public.tags;
+delete from public.song_rights;
+delete from public.songs;
 delete from public.invitation_teams;
 delete from public.invitation_tokens;
 delete from public.invitations;
