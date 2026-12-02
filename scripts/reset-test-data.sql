@@ -18,6 +18,13 @@ alter table public.service_revisions        disable trigger service_revisions_im
 delete from platform.support_access_grants;
 delete from platform.takedown_requests;
 delete from platform.organisation_status_log;
+delete from public.task_assignees;
+delete from public.tasks;
+delete from public.attendance_records;
+delete from public.rehearsal_notes;
+delete from public.rehearsal_participants;
+delete from public.rehearsal_songs;
+delete from public.rehearsals;
 delete from public.service_assignment_private;
 delete from public.service_assignments;
 delete from public.member_unavailability;

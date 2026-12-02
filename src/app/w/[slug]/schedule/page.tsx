@@ -3,6 +3,8 @@ import { getMyMembership, getWorkspace } from '@/lib/workspace'
 import { fmtTime, fmtWhen } from '@/lib/tz'
 import { STATUS, type ScheduleRow, type Unavailability } from '@/lib/roster'
 import { ReplyButtons } from '../services/roster'
+import { RsvpButtons, TaskButtons } from '../rehearsals/forms'
+import type { MyRehearsal, MyTask } from '@/lib/rehearsals'
 import { RemoveUnavailability, UnavailabilityForm } from './forms'
 
 /** A person's own schedule: where they are asked to serve, with one-tap replies, and the dates they cannot. */
@@ -10,10 +12,14 @@ export default async function SchedulePage({ params }: { params: Promise<{ slug:
   const { slug } = await params
   const { supabase, ws } = await getWorkspace(slug)
   const me = await getMyMembership(supabase, ws.organisation_id)
-  const [sch, una] = await Promise.all([
+  const [sch, una, reh, tsk] = await Promise.all([
     supabase.rpc('my_schedule', { p_org: ws.organisation_id }),
     supabase.from('member_unavailability').select('id,membership_id,starts_on,ends_on').eq('membership_id', me?.id ?? '').order('starts_on'),
+    supabase.rpc('my_rehearsals', { p_org: ws.organisation_id }),
+    supabase.rpc('my_tasks', { p_org: ws.organisation_id }),
   ])
+  const rehearsals = ((reh.data ?? []) as MyRehearsal[]).filter((r) => r.status !== 'completed')
+  const tasks = (tsk.data ?? []) as MyTask[]
   const rows = (sch.data ?? []) as ScheduleRow[]
   const today = new Date().toISOString().slice(0, 10)
   const away = ((una.data ?? []) as Unavailability[]).filter((u) => u.ends_on >= today)
@@ -41,6 +47,41 @@ export default async function SchedulePage({ params }: { params: Promise<{ slug:
               </li>
             )
           })}
+        </ul>
+      </section>
+      <section aria-labelledby="h-reh" className="space-y-2">
+        <h2 id="h-reh" className="font-semibold">My rehearsals</h2>
+        {!rehearsals.length && <p className="rounded-xl bg-white p-4 text-sm text-slate-600 shadow">No rehearsals coming up.</p>}
+        <ul className="space-y-2">
+          {rehearsals.map((r) => {
+            const st = STATUS[r.response_status]
+            return (
+              <li key={r.participant_id} className="space-y-2 rounded-xl bg-white p-4 shadow">
+                <div className="flex flex-wrap items-baseline gap-2">
+                  <Link href={`/w/${slug}/rehearsals/${r.rehearsal_id}`} className="font-semibold text-indigo-700">{r.title}</Link>
+                  <span className="text-sm text-slate-600">{fmtWhen(r.starts_at, r.timezone)}</span>
+                  {r.location_text && <span className="text-sm text-slate-500">{r.location_text}</span>}
+                  {r.status === 'cancelled' ? <span className="rounded bg-red-100 px-2 py-0.5 text-xs text-red-800">Cancelled</span> : <span className={`rounded px-2 py-0.5 text-xs ${st.cls}`}>{st.text}</span>}
+                </div>
+                {r.song_count > 0 && <p className="text-sm text-slate-600">{r.song_count} {r.song_count === 1 ? 'song' : 'songs'} to rehearse.</p>}
+                {r.status === 'scheduled' && <RsvpButtons slug={slug} id={r.rehearsal_id} participant={r.participant_id} status={r.response_status} />}
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+      <section aria-labelledby="h-tasks" className="space-y-2">
+        <h2 id="h-tasks" className="font-semibold">What to practise</h2>
+        {!tasks.length && <p className="rounded-xl bg-white p-4 text-sm text-slate-600 shadow">Nothing assigned to you right now.</p>}
+        <ul className="space-y-2">
+          {tasks.map((t) => (
+            <li key={t.task_id} className="space-y-1 rounded-xl bg-white p-4 shadow">
+              <p><span className="font-medium">{t.title}</span>{t.song_title && <span className="ml-2 text-sm text-slate-600">({t.song_title})</span>}{t.due_at && <span className="ml-2 text-xs text-slate-500">due {fmtWhen(t.due_at, 'Africa/Johannesburg')}</span>}</p>
+              {t.description && <p className="text-sm text-slate-600">{t.description}</p>}
+              {t.rehearsal_title && <p className="text-xs text-slate-500">From: {t.rehearsal_title}</p>}
+              <TaskButtons slug={slug} task={t.task_id} status={t.my_status} />
+            </li>
+          ))}
         </ul>
       </section>
       <section aria-labelledby="h-away" className="space-y-2 rounded-xl bg-white p-4 shadow">

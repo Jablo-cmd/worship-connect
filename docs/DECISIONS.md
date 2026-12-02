@@ -214,8 +214,8 @@ A service has a **working copy** (programme items, songs, sections) that planner
 * Status is never client-writable; it changes only through `publish_service`, `cancel_service`, `restore_service`, `complete_service`. Permissions are the existing `services.*` set (worship directors create/edit/publish; pastors read drafts and publish; members view published). Campus-scoped holders are limited to their campus; a service with no campus needs organisation scope.
 * **Not in this slice:** assignments and member responses, service types/templates/recurring series, service notes, notifications of changes, per-service lyrics and charts (blocked on the copyright acceptance step, D-040), calendar views.
 
-### D-050 — Assignments: slots, invitations, replies and conflicts
-**Status:** Accepted (2026-12-02); answers D-026 (leaders may reply for a member: yes, and the row records it)  
+### D-053 — Assignments: slots, invitations, replies and conflicts
+**Status:** Accepted (2026-12-02); answers D-026 (leaders may reply for a member: yes, and the row records it). *Numbered D-050 in the M-057 migration header and in earlier notes, written before D-050 to D-052 were assigned to the global-identity decisions below; D-053 is the correct reference.*  
 * **One row is one slot** (`service_assignments`): a position on a service, optionally owned by a team, optionally filled by one person. An unfilled slot is how "we still need a drummer" is recorded and shown (in red). Positions are a per-church list (`positions`), loadable from a standard list.
 * **Invitations are explicit and only for published services.** Putting a person in a slot tells them nothing; they cannot see it until a planner sends invitations. Replacing the person withdraws the invitation and clears the previous reply and decline reason.
 * **A missing reply is never a yes.** Replies are accepted, declined, tentative; everything else is shown as "Awaiting reply". A decline reason is stored apart (`service_assignment_private`), readable only by the person and those who may assign. Members see who is serving, without declined people. A leader may answer on someone's behalf (a phone call); `responded_by_membership_id` records that they did.
@@ -223,6 +223,16 @@ A service has a **working copy** (programme items, songs, sections) that planner
 * **Who may assign follows the slot's team** (`services.assign` by team ancestry): a team leader fills only their own team's slots and sees only those; a slot with no team needs organisation scope. Cancelled or completed services are locked. Assignments are live data and are **not** part of the published revision, so assigning people never creates a "service changed" revision.
 * A copied service gets the same slots, **empty**: nobody is assigned silently.
 * **Not built:** notifications (people discover requests on Home and My schedule), availability by weekly pattern, skills- and position-based suggestions, swaps between members, arrival-time defaults, reminders, attendance recording after the service.
+
+### D-054 — Rehearsals, attendance and practice tasks
+**Status:** Accepted (2026-12-02)  
+* A rehearsal belongs to an owning **team** (or the whole church) and optionally prepares a service. Authority follows the team's ancestry: a team leader schedules, invites and records for their own team only. Participants are invited the moment they are added (rehearsals have no draft state) and cannot see a rehearsal before that.
+* **RSVPs** are accepted, declined or tentative; silence is "not replied", never a yes; a leader can record an answer given by phone and the row says so. Cancelling shows people the reason; a cancelled rehearsal is locked and cannot be answered. "Repeat weekly" makes up to 12 copies at the same wall-clock time in the church's zone with the same plan and people, nobody pre-answered.
+* **Practice plan** copies nothing from the library except a reference (song, optional arrangement, focus notes, minutes); a song used in a rehearsal cannot be deleted. A rehearsal linked to a service can pull in that service's songs (needs access to the service's working copy).
+* **Attendance** is recorded by someone holding `attendance.record` for the team, only once the rehearsal has started (one hour of slack), only for participants, and can be corrected afterwards with the old and new status in the audit log. The statuses are present, late, absent and **excused**; excused is never counted as absent and **no reason is stored** (health information is deliberately not collected). A person sees only their own record; others need `attendance.view` for that team. The summary is for leaders and shows excused separately, so it cannot become a ranking or a shaming tool (PRD 6.13).
+* **Practice tasks** ("learn the alto line of the bridge by Thursday") are given to chosen participants; each assignee updates only their own progress; leaders see who has done it; others see nothing. Tasks appear on Home and My schedule as "What to practise".
+* Notes carry a visibility (everyone invited, or leaders only); issues can be resolved.
+* **Not built:** recurring series beyond "repeat weekly", rooms and venues as records, recordings of rehearsals, reminders and notifications, service attendance screens (the table already supports it), member-facing reports.
 
 ## Changing a decision
 

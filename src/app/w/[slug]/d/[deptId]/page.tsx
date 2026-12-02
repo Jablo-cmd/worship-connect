@@ -31,6 +31,7 @@ export default async function DepartmentSpace({ params }: { params: Promise<{ sl
           <h2 id="h-tools" className="font-semibold">Tools</h2>
           <ul className="space-y-1 text-sm">
             <li><Link href={`/w/${slug}/services`} className="font-medium text-indigo-700">Services and setlists</Link><span className="text-slate-600"> — plan the programme, pick songs and keys, publish to members</span></li>
+            <li><Link href={`/w/${slug}/rehearsals`} className="font-medium text-indigo-700">Rehearsals</Link><span className="text-slate-600"> — practice plans, who is coming, attendance and practice tasks</span></li>
             <li><Link href={`/w/${slug}/songs`} className="font-medium text-indigo-700">Song library</Link><span className="text-slate-600"> — songs, keys, arrangements and copyright records</span></li>
           </ul>
         </section>
