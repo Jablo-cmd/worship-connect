@@ -17,6 +17,9 @@ alter table public.member_numbers           disable trigger member_numbers_immut
 delete from platform.support_access_grants;
 delete from platform.takedown_requests;
 delete from platform.organisation_status_log;
+delete from public.home_cell_meetings;
+delete from public.home_cell_members;
+delete from public.home_cells;
 delete from public.arrangement_sections;
 delete from public.song_arrangements;
 delete from public.song_tags;

@@ -17,7 +17,8 @@ export default async function WorkspaceHome({ params }: { params: Promise<{ slug
   const me = await getMyMembership(supabase, org)
   const myId = me?.id ?? ''
   const nowIso = new Date().toISOString()
-  const [deptRes, mine, contact, myAssigns, roles, scopes, pendingInv, suspended, teamsRes, deps] = await Promise.all([
+  const [cellAccess, deptRes, mine, contact, myAssigns, roles, scopes, pendingInv, suspended, teamsRes, deps] = await Promise.all([
+    supabase.rpc('my_cell_access', { p_org: org }),
     supabase.rpc('my_departments', { p_org: org }),
     supabase.from('team_memberships').select('team_id,membership_id').eq('organisation_id', org).eq('membership_id', myId).eq('status', 'active'),
     supabase.from('membership_contacts').select('phone,contact_email').eq('membership_id', myId).maybeSingle(),
@@ -29,6 +30,9 @@ export default async function WorkspaceHome({ params }: { params: Promise<{ slug
     supabase.from('teams').select('id,name,category,department_id').eq('organisation_id', org).is('archived_at', null),
     supabase.from('departments').select('id,name').eq('organisation_id', org),
   ])
+  const cellAcc = ((cellAccess.data ?? []) as { can_view: boolean; can_manage: boolean; my_cell_id: string | null }[])[0]
+  const cellSummary = cellAcc?.can_view ? ((await supabase.rpc('home_cell_summary', { p_org: org })).data as { active_cells: number; needs_attention: number; members_in_cells: number }[] | null)?.[0] : undefined
+  const myCell = cellAcc?.my_cell_id ? (await supabase.from('home_cells').select('id,name').eq('id', cellAcc.my_cell_id).maybeSingle()).data as { id: string; name: string } | null : null
   const oracle = myId ? await getMyOracle(supabase, myId) : null
   const depts = ((deptRes.data ?? []) as Dept[])
   const myTeamIds = ((mine.data ?? []) as TM[]).map((r) => r.team_id)
@@ -62,6 +66,21 @@ export default async function WorkspaceHome({ params }: { params: Promise<{ slug
         <h1 className="text-xl font-semibold">Welcome{me ? `, ${me.display_name}` : ''}</h1>
         {oracle && <p className="text-sm text-slate-600">Your oracle number: <span className="font-mono font-semibold text-slate-900">{oracle}</span></p>}
       </div>
+
+      {(cellSummary || myCell) && (
+        <section aria-labelledby="h-cells" className="space-y-2 rounded-xl bg-white p-4 shadow">
+          <h2 id="h-cells" className="font-semibold">Home cells</h2>
+          {cellSummary && (
+            <Link href={`/w/${slug}/cells`} className="block rounded-lg border border-slate-200 p-3 hover:bg-slate-50">
+              <span className="text-2xl font-bold text-indigo-700">{cellSummary.active_cells}</span>
+              <span className="ml-2 text-sm text-slate-700">active home cells · {cellSummary.members_in_cells} people</span>
+              {cellSummary.needs_attention > 0 && <span className="ml-2 rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-800">{cellSummary.needs_attention} need attention</span>}
+              <span className="mt-1 block text-xs text-slate-500">Open the map, growth and every cell</span>
+            </Link>
+          )}
+          {myCell && <p className="text-sm">Your home cell: <Link href={`/w/${slug}/cells/${myCell.id}`} className="font-medium text-indigo-700">{myCell.name}</Link></p>}
+        </section>
+      )}
 
       <section aria-labelledby="h-depts" className="space-y-2">
         <h2 id="h-depts" className="font-semibold">Departments</h2>

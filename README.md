@@ -69,6 +69,7 @@ npm run dev                    # http://localhost:3000
 - **Oracle number** — every member gets a 5-digit number per church (D-044). It identifies the member to leaders; it is not a password.
 - **Departments** — after signing in, members see a tile for each department they belong to (Music, Finance, Operations ...). Departments and their type are created under *Structure*; people join through a team inside the department.
 - **MFA** — anyone in a department must verify an authenticator-app code (D-046). It is enforced by the database. Turn on TOTP in the Auth dashboard for any real project (local config: `supabase/config.toml`). Ordinary members sign in with email and password only.
+- **Home cells** — pastors, admins and owners see how many cells are active, which need attention, where they are and how the network is growing; cell leaders run their own cell; members see theirs (D-047).
 - **Tests** — the API suite needs the service-role key (the shared fixtures switch the MFA gate off for the two shared test churches; `department-mfa.test.ts` and `003_oracle_departments_mfa.test.sql` test the gate itself).
 
 ## Initial technology direction
@@ -78,7 +79,7 @@ Next.js, TypeScript, Supabase Auth, PostgreSQL, Row Level Security, Supabase Rea
 ## Project status
 
 - **Stage:** Phase 1 (identity, tenancy, administration) built; Phases 2–3 started. **Not production-ready** (see `docs/DATABASE_MIGRATION_PLAN.md` §10.5).
-- **Implemented:** database foundation and security suites; Next.js app with sign-in, workspaces, invitations, members, structure, roles, directory, teams, profile, personal dashboard, oracle numbers, department spaces with MFA for department members, and the song library core (metadata, rights, arrangements).
+- **Implemented:** database foundation and security suites; Next.js app with sign-in, workspaces, invitations, members, structure, roles, directory, teams, profile, personal dashboard, oracle numbers, department spaces with MFA for department members, home cells (leaders' meeting reports; the pastor's counts, map and growth view), and the song library core (metadata, rights, arrangements).
 - **Not yet built:** invitation e-mail delivery, notifications, lyrics/chord storage, services and assignments, rehearsals, communication, production, reports.
 - **Specification:** baseline plus the database specification; subject to validation
 

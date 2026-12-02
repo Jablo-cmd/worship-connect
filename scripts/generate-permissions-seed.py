@@ -13,6 +13,8 @@ import re, sys, pathlib
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MATRIX = ROOT / "docs" / "PERMISSIONS_MATRIX.md"
 OUT = ROOT / "supabase" / "migrations" / "20261127100013_authorisation_catalogue.sql"
+# Permissions added after the baseline live in matrix section 11 and ship in their own forward-only migration.
+EXT_OUT = ROOT / "supabase" / "migrations" / "20261202100052_cells_permissions.sql"
 SCOPE = {"O": "organisation", "C": "campus", "M": "ministry", "D": "department", "T": "team"}
 ROLES = ["owner", "admin", "pastor", "worship_director", "department_leader", "team_leader", "production_lead", "member"]
 ROLE_DEF = {
@@ -42,6 +44,21 @@ def parse():
     for key, row in re.findall(r"^\| `([a-z_.]+)` \|(.*)\|$", sec4, re.M):
         for role, cell in zip(ROLES, [c.strip() for c in row.split("|")]):
             if cell == "✔": rp[role].append(key)
+    return perms, rp
+
+def parse_ext():
+    pm = MATRIX.read_text()
+    sec = pm[pm.index("## 11. Permissions added after the baseline"):pm.index("## 10. Review checklist") if pm.index("## 10. Review checklist") > pm.index("## 11. Permissions") else len(pm)]
+    perms = []
+    for line in sec.splitlines():
+        m = re.match(r"^\| `([a-z_.]+)` \| ([OCMDT ]+) \| (✔?)\s*\| (.+) \|$", line)
+        if m: perms.append((m.group(1), [SCOPE[x] for x in m.group(2).split()], bool(m.group(3)), m.group(4).replace("'", "''"), "home_cells"))
+    rp = {r: [] for r in ROLES}
+    for key, row in re.findall(r"^\| `([a-z_.]+)` \|(.*)\|$", sec, re.M):
+        cells = [c.strip() for c in row.split("|")]
+        if len(cells) == len(ROLES):
+            for role, cell in zip(ROLES, cells):
+                if cell == "✔": rp[role].append(key)
     return perms, rp
 
 def arr(l): return "'{" + ",".join(l) + "}'"
@@ -111,10 +128,23 @@ def build():
     out.append("\n) as v (system_key, permission_key) join public.roles r on r.system_key = v.system_key;\n")
     return "".join(out)
 
+def build_ext():
+    perms, rp = parse_ext()
+    out = ["-- M-052: permissions added after the baseline (home cells). GENERATED from docs/PERMISSIONS_MATRIX.md section 11 by\n",
+           "-- scripts/generate-permissions-seed.py and verified by `npm run check:matrix`. Do not edit by hand.\n",
+           "set lock_timeout = '10s';\nset statement_timeout = '60s';\n\n",
+           "insert into public.permissions (key, description, category, allowed_scopes, is_sensitive) values\n"]
+    out.append(",\n".join(f"  ('{k}', '{d}', '{c}', {arr(s)}, {str(sens).lower()})" for k, s, sens, d, c in perms) + ";\n\n")
+    out.append("insert into public.role_permissions (role_id, permission_key)\nselect r.id, v.permission_key from (values\n")
+    out.append(",\n".join(f"  ('{r}', '{k}')" for r in ROLES for k in rp[r]))
+    out.append("\n) as v (system_key, permission_key) join public.roles r on r.system_key = v.system_key;\n")
+    return "".join(out)
+
 if __name__ == "__main__":
-    text = build()
+    text, ext = build(), build_ext()
     if "--check" in sys.argv:
-        if OUT.read_text() != text:
-            print("DRIFT: migration differs from PERMISSIONS_MATRIX.md. Run: python3 scripts/generate-permissions-seed.py"); sys.exit(1)
+        bad = [p.name for p, t in ((OUT, text), (EXT_OUT, ext)) if not p.exists() or p.read_text() != t]
+        if bad:
+            print(f"DRIFT: {', '.join(bad)} differs from PERMISSIONS_MATRIX.md. Run: python3 scripts/generate-permissions-seed.py"); sys.exit(1)
         print("ok: permission/role seed matches PERMISSIONS_MATRIX.md"); sys.exit(0)
-    OUT.write_text(text); print(f"wrote {OUT.relative_to(ROOT)}")
+    OUT.write_text(text); EXT_OUT.write_text(ext); print(f"wrote {OUT.relative_to(ROOT)} and {EXT_OUT.relative_to(ROOT)}")

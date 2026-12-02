@@ -123,9 +123,9 @@ select is((select count(*) from generate_series(0,3) i where to_regclass('public
 select is((select count(*) from public.audit_events_default), 0::bigint, 'CAT-21b the DEFAULT audit partition is empty (alert condition)');
 
 -- seed integrity (also MTX-01 in the API suite)
-select is((select count(*) from public.permissions), 45::bigint, 'seed: 45 permissions');
+select is((select count(*) from public.permissions), 47::bigint, 'seed: 47 permissions (45 baseline + 2 home-cell permissions)');
 select is((select count(*) from public.roles where is_system), 8::bigint, 'seed: 8 system roles');
-select is((select count(*) from public.role_permissions), 194::bigint, 'seed: 194 role-permission pairs');
+select is((select count(*) from public.role_permissions), 200::bigint, 'seed: 200 role-permission pairs (194 baseline + 6 home-cell grants)');
 select is((select count(*) from public.role_permissions rp join public.permissions p on p.key = rp.permission_key join public.roles r on r.id = rp.role_id where r.system_key <> 'owner' and rp.permission_key = 'org.ownership.manage'), 0::bigint, 'seed: only Owner holds org.ownership.manage');
 select is((select count(*) from public.roles r where r.is_system and not exists (select 1 from public.role_permissions rp where rp.role_id = r.id)), 0::bigint, 'seed: every system role has permissions');
 
