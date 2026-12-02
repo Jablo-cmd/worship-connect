@@ -1,3 +1,5 @@
+> **Repository-state correction (2026-12-02):** This document began as a proposed migration plan before implementation. The repository now contains 35 SQL migration files in `supabase/migrations/`, including identity, organisation, membership, authorisation, RLS, music, home-cell, church-network and service/setlist migrations. Therefore, the original "no migration exists" wording below is historical and is not an accurate statement of current repository state. Treat the plan below as a proposed target/reference until each object is reconciled against the actual migration files and deployed Supabase migration history. See [DATABASE_AND_ARCHITECTURE_RECONCILIATION_AUDIT.md](DATABASE_AND_ARCHITECTURE_RECONCILIATION_AUDIT.md). No claim is made here that all migrations are deployed or production-verified.
+
 # Fellowship Divine — Database Migration Plan
 
 **Version:** 0.1 (draft for review) | **Status:** Proposed — **no migration exists and none should be created until this specification is approved.**
