@@ -1,12 +1,14 @@
 'use client'
+import { useKeepInput } from '@/lib/use-keep-input'
 import { useActionState } from 'react'
 import { createWorkspace } from './actions'
 
 export function CreateWorkspaceForm() {
-  const [state, action, pending] = useActionState(createWorkspace, undefined)
+  const [state, action] = useActionState(createWorkspace, undefined)
+  const { onSubmit, pending } = useKeepInput(action)
   const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
   return (
-    <form action={action} className="space-y-3 rounded-xl bg-white p-4 shadow">
+    <form onSubmit={onSubmit} className="space-y-3 rounded-xl bg-white p-4 shadow">
       <h2 className="font-semibold">Create a workspace</h2>
       <input name="name" required placeholder="Church name" className="w-full rounded border border-slate-300 px-3 py-2" />
       <input name="slug" placeholder="web-address (optional)" className="w-full rounded border border-slate-300 px-3 py-2" />

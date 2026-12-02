@@ -1,4 +1,5 @@
 'use client'
+import { useKeepInput } from '@/lib/use-keep-input'
 import { useActionState, useEffect, useRef, useState, useTransition } from 'react'
 import { addNode, archiveNode, type Kind } from './actions'
 
@@ -27,7 +28,8 @@ function ItemRow({ slug, kind, item }: { slug: string; kind: Kind; item: Item })
 
 export function StructureSection({ slug, kind, title, noun, items, parents, categories }:
   { slug: string; kind: Kind; title: string; noun: string; items: Item[]; parents?: ParentOpt[]; categories?: string[] }) {
-  const [state, action, pending] = useActionState(addNode.bind(null, slug, kind), undefined)
+  const [state, action] = useActionState(addNode.bind(null, slug, kind), undefined)
+  const { onSubmit, pending } = useKeepInput(action)
   const formRef = useRef<HTMLFormElement>(null)
   useEffect(() => { if (state?.ok) formRef.current?.reset() }, [state])
   const groups = [...new Set((parents ?? []).map((p) => p.group))]
@@ -38,7 +40,7 @@ export function StructureSection({ slug, kind, title, noun, items, parents, cate
         {items.map((i) => <ItemRow key={i.id} slug={slug} kind={kind} item={i} />)}
         {!items.length && <li className="py-2 text-sm text-slate-500">None yet. Every level is optional.</li>}
       </ul>
-      <form ref={formRef} action={action} className="flex flex-wrap items-end gap-2">
+      <form ref={formRef} onSubmit={onSubmit} className="flex flex-wrap items-end gap-2">
         <label className="text-sm">New {noun}
           <input name="name" required maxLength={100} className={`mt-1 block ${input}`} /></label>
         {parents && (

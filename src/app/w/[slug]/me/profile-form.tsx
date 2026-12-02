@@ -1,4 +1,5 @@
 'use client'
+import { useKeepInput } from '@/lib/use-keep-input'
 import { useActionState } from 'react'
 import { saveProfile } from './actions'
 
@@ -6,9 +7,10 @@ export type Profile = { display_name: string; home_campus_id: string | null; pho
 const input = 'mt-1 w-full rounded border border-slate-300 px-3 py-2'
 
 export function ProfileForm({ slug, profile, campuses }: { slug: string; profile: Profile; campuses: { id: string; name: string }[] }) {
-  const [state, action, pending] = useActionState(saveProfile.bind(null, slug), undefined)
+  const [state, action] = useActionState(saveProfile.bind(null, slug), undefined)
+  const { onSubmit, pending } = useKeepInput(action)
   return (
-    <form action={action} className="space-y-3 rounded-xl bg-white p-4 shadow">
+    <form onSubmit={onSubmit} className="space-y-3 rounded-xl bg-white p-4 shadow">
       <label className="block text-sm">Display name
         <input name="display_name" required maxLength={100} defaultValue={profile.display_name} className={input} /></label>
       {campuses.length > 0 && (

@@ -83,6 +83,12 @@ describe('MUS: arrangements, drafts and section ordering', () => {
     s = await list(); expect(s.map((x) => x.section_type)).toEqual(['verse', 'bridge', 'chorus'])
     expect((await dan.client.rpc('move_arrangement_section', { p_section: s[0].id, p_delta: 1 })).error).not.toBeNull()
     expect((await dan.client.from('arrangement_sections').insert({ organisation_id: w.orgA, arrangement_id: arrApproved, position: 9, section_type: 'outro' })).error).not.toBeNull()
+    // a gap left by a removed section must not block reordering
+    s = await list()
+    expect((await bob.client.from('arrangement_sections').delete().eq('id', s[1].id)).error).toBeNull()        // leaves positions 1 and 3
+    s = await list(); expect(s.map((x) => x.position)).toEqual([1, 3])
+    expect((await bob.client.rpc('move_arrangement_section', { p_section: s[1].id, p_delta: -1 })).error).toBeNull()
+    s = await list(); expect(s.map((x) => x.section_type)).toEqual(['chorus', 'verse'])
     const v1 = (await bob.client.from('song_arrangements').select('version').eq('id', arrApproved).single()).data!.version
     expect(v1).toBeGreaterThan(v0)
   })

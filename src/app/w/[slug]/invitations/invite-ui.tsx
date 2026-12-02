@@ -1,5 +1,6 @@
 'use client'
-import { useActionState, useState, useTransition } from 'react'
+import { useKeepInput } from '@/lib/use-keep-input'
+import { useActionState, useEffect, useRef, useState, useTransition } from 'react'
 import { RoleScopePicker, type PickRole } from '@/components/role-scope-picker'
 import type { ScopeOpt } from '@/lib/scopes'
 import { createInvite, resendInvite, revokeInvite, type InviteResult } from './actions'
@@ -20,9 +21,12 @@ function InviteLink({ token, label }: { token: string; label: string }) {
 }
 
 export function InviteForm({ slug, roles, scopes }: { slug: string; roles: PickRole[]; scopes: ScopeOpt[] }) {
-  const [state, action, pending] = useActionState(createInvite.bind(null, slug), undefined)
+  const [state, action] = useActionState(createInvite.bind(null, slug), undefined)
+  const { onSubmit, pending } = useKeepInput(action)
+  const formRef = useRef<HTMLFormElement>(null)
+  useEffect(() => { if (state?.token) formRef.current?.reset() }, [state])
   return (
-    <form action={action} className="space-y-3 rounded-xl bg-white p-4 shadow">
+    <form ref={formRef} onSubmit={onSubmit} className="space-y-3 rounded-xl bg-white p-4 shadow">
       <h2 className="font-semibold">Invite someone</h2>
       <label className="block text-sm">Email
         <input name="email" type="email" required autoComplete="off" className={`mt-1 ${inputCls}`} /></label>
