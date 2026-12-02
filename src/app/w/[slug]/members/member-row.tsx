@@ -1,17 +1,18 @@
 'use client'
 import { useState, useTransition } from 'react'
 import { assignRole, revokeRole, setStatus } from './actions'
+import { RoleScopePicker, type PickRole } from '@/components/role-scope-picker'
+import type { ScopeOpt } from '@/lib/scopes'
 
-export type RoleOpt = { id: string; name: string }
-export type Assignment = { id: string; role_id: string; role_name: string }
+export type Assignment = { id: string; role_id: string; role_name: string; scope_label?: string }
 export type Member = { id: string; display_name: string; status: string; isMe: boolean; assignments: Assignment[] }
 
-export function MemberRow({ slug, member, assignable }: { slug: string; member: Member; assignable: RoleOpt[] }) {
+export function MemberRow({ slug, member, roles, scopes }: { slug: string; member: Member; roles: PickRole[]; scopes: ScopeOpt[] }) {
   const [pending, start] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const run = (fn: () => Promise<{ error?: string }>) => start(async () => { setError((await fn()).error ?? null) })
-  const held = new Set(member.assignments.map((a) => a.role_id))
-  const addable = assignable.filter((r) => !held.has(r.id))
+  const [pick, setPick] = useState({ role: '', scope: 'organisation' })
+  const [pickerKey, setPickerKey] = useState(0)
   const btn = 'rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50 disabled:opacity-50'
 
   return (
@@ -31,18 +32,18 @@ export function MemberRow({ slug, member, assignable }: { slug: string; member: 
       <ul className="flex flex-wrap gap-2">
         {member.assignments.map((a) => (
           <li key={a.id} className="flex items-center gap-1 rounded-full bg-indigo-50 px-3 py-1 text-xs text-indigo-800">
-            {a.role_name}
+            {a.role_name}{a.scope_label && <span className="text-indigo-600"> · {a.scope_label}</span>}
             {!member.isMe && <button aria-label={`Remove role ${a.role_name}`} disabled={pending} className="font-bold" onClick={() => run(() => revokeRole(slug, a.id))}>×</button>}
           </li>
         ))}
       </ul>
-      {!member.isMe && member.status === 'active' && addable.length > 0 && (
-        <select aria-label={`Add a role for ${member.display_name}`} defaultValue="" disabled={pending}
-          onChange={(e) => { const v = e.target.value; e.target.value = ''; if (v) run(() => assignRole(slug, member.id, v)) }}
-          className="rounded border border-slate-300 px-2 py-1 text-xs">
-          <option value="">Add role…</option>
-          {addable.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-        </select>
+      {!member.isMe && member.status === 'active' && (
+        <div className="flex flex-wrap items-end gap-2">
+          <RoleScopePicker key={pickerKey} roles={roles} scopes={scopes} disabled={pending} onChange={(role, scope) => setPick({ role, scope })} />
+          <button className={btn} disabled={pending || !pick.role}
+            onClick={() => run(async () => { const r = await assignRole(slug, member.id, pick.role, pick.scope); if (!r.error) { setPick({ role: '', scope: 'organisation' }); setPickerKey((k) => k + 1) } return r })}>
+            Assign role</button>
+        </div>
       )}
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
     </li>

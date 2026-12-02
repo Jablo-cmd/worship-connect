@@ -1,5 +1,7 @@
 'use client'
 import { useActionState, useState, useTransition } from 'react'
+import { RoleScopePicker, type PickRole } from '@/components/role-scope-picker'
+import type { ScopeOpt } from '@/lib/scopes'
 import { createInvite, resendInvite, revokeInvite, type InviteResult } from './actions'
 
 const inputCls = 'w-full rounded border border-slate-300 px-3 py-2'
@@ -17,18 +19,14 @@ function InviteLink({ token, label }: { token: string; label: string }) {
   )
 }
 
-export function InviteForm({ slug, roles }: { slug: string; roles: { id: string; name: string }[] }) {
+export function InviteForm({ slug, roles, scopes }: { slug: string; roles: PickRole[]; scopes: ScopeOpt[] }) {
   const [state, action, pending] = useActionState(createInvite.bind(null, slug), undefined)
   return (
     <form action={action} className="space-y-3 rounded-xl bg-white p-4 shadow">
       <h2 className="font-semibold">Invite someone</h2>
       <label className="block text-sm">Email
         <input name="email" type="email" required autoComplete="off" className={`mt-1 ${inputCls}`} /></label>
-      <label className="block text-sm">Role
-        <select name="role" defaultValue="" className={`mt-1 ${inputCls}`}>
-          <option value="">Member (default)</option>
-          {roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}
-        </select></label>
+      <div className="text-sm"><p>Role</p><div className="mt-1"><RoleScopePicker roles={roles} scopes={scopes} allowNoRole /></div></div>
       <label className="block text-sm">Personal message (optional)
         <textarea name="message" maxLength={500} rows={2} className={`mt-1 ${inputCls}`} /></label>
       {state?.error && <p role="alert" className="text-sm text-red-700">{state.error}</p>}
