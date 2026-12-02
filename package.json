@@ -7,19 +7,37 @@
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",
-    "check:matrix": "python3 scripts/generate-permissions-seed.py --check"
+    "check:matrix": "python3 scripts/generate-permissions-seed.py --check",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit"
   },
   "engines": {
     "node": ">=20"
   },
   "devDependencies": {
     "@supabase/supabase-js": "^2.119.2",
+    "@tailwindcss/postcss": "^4.3.5",
     "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
     "@types/ws": "^8.18.2",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.4.6",
     "https-proxy-agent": "^9.1.0",
+    "postcss": "^8.5.34",
+    "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",
-    "typescript": "^7.0.2",
+    "typescript": "^6.0.3",
     "vitest": "^5.1.2",
     "ws": "^8.23.0"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "next": "^16.4.6",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }
