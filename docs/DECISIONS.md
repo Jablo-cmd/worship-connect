@@ -221,3 +221,16 @@ A service has a **working copy** (programme items, songs, sections) that planner
 3. Document migration and compatibility implications.
 4. Update product and architecture specifications.
 5. Do not silently implement a conflicting approach.
+
+
+### D-050 — One global account and personal identity
+**Status:** Accepted (2026-12-02)
+Every person has one Fellowship Divine authentication identity and one global personal profile across the platform. Church memberships, ministry/team memberships, community memberships and event registrations are separate relationships attached to that identity; they do not create duplicate accounts or profiles. Church-specific display details may be stored on the membership relationship where operationally necessary, but must not become competing global identities. A person may belong to multiple churches and communities. A church administrator may access only the person's data explicitly within that church's authorised workspace scope; global personal activity and relationships outside that church remain private. Account linking/merging must be verified and audited; email is not an immutable user identifier.
+
+### D-051 — Open-by-default public community discovery
+**Status:** Accepted (2026-12-02)
+Public Fellowship Divine communities are discoverable and open to join immediately without administrator approval. Joining a public community creates only a community-membership relationship; it does not create church membership, ministry membership or pastoral authority. Community owners/moderators retain tools to remove members, restrict posting, block/report abuse and suspend a community under platform policy. Private or unlisted spaces may exist only as explicit exceptions for legitimate privacy/safeguarding needs; they are not the default. Public discovery must not expose private membership lists, prayer requests or other restricted content.
+
+### D-052 — Denomination-neutral platform positioning
+**Status:** Accepted (2026-12-02)
+Fellowship Divine is denomination-neutral and welcomes Christian traditions without endorsing, privileging or enforcing a denomination or doctrinal statement at platform level. Churches and communities may self-describe their tradition, denomination/affiliation, statement of faith and worship practices, subject to neutral platform content and safety rules. Such self-description is metadata, not a platform endorsement or ranking. Search and discovery must not privilege a denomination by default. The platform must not imply that all participating churches share identical doctrine.
