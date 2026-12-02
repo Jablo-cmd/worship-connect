@@ -88,3 +88,83 @@ A live schema and migration-history comparison, full policy inventory, automated
 ## 7. Change control
 
 No SQL migration, live database, RLS policy, authentication flow or application screen was modified by this audit. Any future schema change must be additive where possible, include rollback/recovery planning, tests, and a review of existing data and deployed migration state.
+
+
+## 8. Deeper security and application review (2026-12-02)
+
+### 8.1 Test inventory and CI evidence
+
+The repository contains six pgTAP database test files under `supabase/tests/database/`:
+
+- `001_catalogue.test.sql`
+- `002_functions_and_triggers.test.sql`
+- `003_oracle_departments_mfa.test.sql`
+- `004_home_cells.test.sql`
+- `005_church_network.test.sql`
+- `006_services.test.sql`
+
+There is also a Vitest integration-test suite under `tests/integration/` with shared setup in `tests/global-setup.ts`. The database workflow is designed to start a local Supabase stack, reset it from migrations and synthetic seed data, lint the database, run pgTAP and run API tests using real JWTs.
+
+**Verified CI evidence:** database workflow run [#13](https://github.com/Jablo-cmd/worship-connect/actions/runs/46953688162) completed successfully on commit `02719d2`. Its recorded steps include local Supabase startup, migration reset, database lint, pgTAP and the API security suite. This is meaningful automated evidence for the schema at that commit, but it is not a live production database inspection or a guarantee of correctness outside the tested cases.
+
+On the latest documentation-only commit `e191c8f`, the app CI workflow completed successfully. The database workflow run [#16](https://github.com/Jablo-cmd/worship-connect/actions/runs/46954149896) failed at `supabase/setup-cli@v1`; Supabase startup, migration reset, lint and tests were skipped. The failure occurred before the database tests and is not evidence that a migration or test assertion failed. The most recent full database test success remains run #13. The CI status should be rechecked on a subsequent push/re-run.
+
+### 8.2 Database security controls confirmed in source
+
+- `profiles` is keyed by `auth.users.id`; signup creates one profile for the auth identity. The inspected RLS policy restricts profile reads and updates to the profile owner.
+- `memberships` is a separate organisation-scoped relationship. It has a unique organisation/user pair, a status lifecycle, and a partial index for active memberships.
+- The inspected Phase-1 policies limit organisation data to active organisation membership and permission checks. The membership table deliberately exposes a user's own membership row so the user can see their status.
+- Tenant relationships use composite foreign keys in the inspected foundation, reducing cross-organisation parent-reference attacks.
+- The church-network implementation deliberately keeps churches as separate tenants. Its `church_groups` table has RLS enabled/forced and no client policy/grant; cross-church visibility is through narrow functions that return summaries rather than raw member data.
+- The church-network tests cover consent from both church owners, single-use hashed invitation codes, branch departure and the restricted summary surface.
+- The service tests cover role-specific draft/publish access, tenant separation, copied song arrangement data, publication revisions and service status transitions.
+- Supabase Data API configuration exposes `public` and `graphql_public`, not the `private` or `platform` schemas. The server client uses the anon key and relies on authenticated sessions plus database-side authorisation.
+
+These are source-level confirmations plus CI evidence, not an independent penetration test. The catalogue test itself includes checks for RLS enabled/forced, policy coverage, client grants, SECURITY DEFINER search paths, composite tenant FKs, indexes and security-invoker views.
+
+### 8.3 Current application experience
+
+The inspected app route structure is currently workspace-first:
+
+- `/` redirects to `/workspaces`.
+- `/workspaces` lists the current user's church workspaces and offers church workspace creation.
+- `/w/[slug]` is the church workspace experience, with routes for cells, departments, directory, invitations, members, network and services.
+- The shared workspace resolver calls `my_workspaces()` and only resolves an active workspace. The database remains the security boundary; the route guard is not treated as authorisation.
+
+No global believer home, open community discovery/joining, public church directory/profile route, global event discovery or global community membership flow was identified in the inspected app route tree. The existing application is therefore a church-operations product foundation, not yet the dual-audience global fellowship experience described in the approved architecture.
+
+### 8.4 Gaps and risks to address before global launch
+
+| Priority | Finding | Required response |
+|---|---|---|
+| Blocker for global fellowship | No distinct global community domain or open join flow identified in current migrations. | Design a separate community and community-membership model with immediate join semantics for public communities and independent community roles/moderation. |
+| Blocker for church discovery | Existing organisation records are tenant records; no reviewed public church-profile publication surface was identified. | Add explicit public-profile projection/fields with per-field publication controls. Do not relax private organisation RLS or make the full organisation row public. |
+| Blocker for believer experience | Root and navigation route to church workspaces; no believer-first home/discover routes found in the inspected route tree. | Add a global signed-in shell and believer home without changing workspace access boundaries. |
+| High | Current profile table is private/self-only, as it should be for a personal profile. | Do not make `profiles` generally readable to implement discovery. Use explicit public profile data or safe views/RPCs. |
+| High | Church networks and global communities are different concepts. Existing `church_groups` is a consent-based head-office/branch relationship, not a social/community feature. | Preserve church network semantics and do not repurpose `church_groups` for open communities. |
+| High | Prayer, pastoral and sensitive member data need a strict privacy model. | Keep sensitive content private by default; implement explicit audience, consent, retention, reporting and moderation controls before adding user-generated content. |
+| Medium | The `proxy.ts` public-route check uses path-prefix matching for `/login` and `/invite`. | Consider exact route/segment matching as route families grow. This is a route-hardening recommendation, not a demonstrated data-access bypass; database/RPC authorisation remains the security boundary. |
+| Operational | The latest database workflow run failed during Supabase CLI setup before tests ran. | Re-run the database workflow and verify all steps before relying on the latest commit's database gate. |
+
+### 8.5 Proposed additive schema direction (not implemented)
+
+The next schema proposal should keep the existing identity and church tenancy tables intact and add only new bounded domains:
+
+1. **Public church profile** — one-to-one with an organisation; explicit publication status and approved public fields (name, public slug/URL, description, country/region/city, language, tradition/affiliation self-description, public contact/website, logo/cover). Private contact fields and internal settings remain on existing tenant tables.
+2. **Church follow** — user-to-organisation relationship, independent from church membership and community membership.
+3. **Global community** — global owner/creator identity, public/private/unlisted visibility, metadata, moderation state and clear community scope. Do not attach every community to an organisation.
+4. **Community membership** — user-to-community relationship with member/moderator/owner roles, status, join/leave history and moderation state. Joining must not create a church membership.
+5. **Moderation/report/block records** — scoped to community/platform, with auditable actions and abuse controls.
+6. **Global event and registration** — only after ownership, audience, privacy, capacity, cancellation and discovery rules are specified; event registration remains separate from church membership and community membership.
+
+All proposed tables require RLS enabled and forced at creation, explicit grants, positive and negative tests, cross-tenant boundary tests, and explicit rules for public vs authenticated access. Public search should use safe published projections, not bypass tenant RLS.
+
+### 8.6 Immediate next engineering sequence
+
+1. Re-run the current database workflow and capture successful results for the current migration commit.
+2. Complete a generated object inventory from the full migration set and compare it against `DATABASE_SCHEMA.md` (the previous audit counted migration files, not every SQL object/table).
+3. Review every later migration's policies and grants, including cells, church networks, services and department MFA, rather than extrapolating from Phase-1 RLS.
+4. Review the full Vitest API test suite and confirm each test area has positive and negative cases.
+5. Write a short design specification for public church profiles and global communities; then prepare an additive migration and RLS test plan for review.
+
+No application code, database migration, live database or deployed policy was modified during this deeper review.
