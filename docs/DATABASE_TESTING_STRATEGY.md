@@ -1,6 +1,6 @@
 # Fellowship Divine — Database Testing Strategy
 
-**Version:** 0.1 (draft for review) | **Status:** Proposed — specification only. No test exists yet; no security control may be described as implemented until its tests pass (`TECHNICAL_ARCHITECTURE.md` §17.7).
+**Version:** 0.1 (draft for review) | **Status:** Test strategy specification. Repository test files now exist under `supabase/tests/database/` and `tests/integration/`; their presence is not proof they pass. No security control may be described as verified until the relevant tests pass (`TECHNICAL_ARCHITECTURE.md` §17.7).
 
 Companion documents: [RLS_SECURITY_SPECIFICATION.md](RLS_SECURITY_SPECIFICATION.md) · [PERMISSIONS_MATRIX.md](PERMISSIONS_MATRIX.md) · [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md) · [DATABASE_MIGRATION_PLAN.md](DATABASE_MIGRATION_PLAN.md) · `SECURITY_AND_PRIVACY.md` §14–15
 

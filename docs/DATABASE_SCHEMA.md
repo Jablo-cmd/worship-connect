@@ -1,3 +1,5 @@
+> **Repository-state correction (2026-12-02):** This schema specification was drafted before the current migration set. The repository now contains 35 SQL migration files, so "No migration exists; nothing here is implemented" is no longer an accurate repository-state statement. This document remains a proposed target specification, not a verified snapshot of the current database. Reconcile each object with `supabase/migrations/` and the deployed Supabase schema before using it to plan changes. See [DATABASE_AND_ARCHITECTURE_RECONCILIATION_AUDIT.md](DATABASE_AND_ARCHITECTURE_RECONCILIATION_AUDIT.md).
+
 # Fellowship Divine — Database Schema Specification
 
 **Version:** 0.1 (draft for review) | **Status:** Proposed — specification only. No migration exists; nothing here is implemented.

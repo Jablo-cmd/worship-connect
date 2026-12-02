@@ -242,3 +242,39 @@ Final brand; self-service versus invitation-led registration; campus timing; def
 ## 14. Definition of done
 
 A feature is complete only when its workflow and permissions are documented, tenant boundaries are tested, server-side enforcement exists, loading/empty/error/success states are implemented, responsive behaviour is verified, automated tests cover critical paths, schema changes use migrations and documentation is updated.
+
+
+## 15. Global Fellowship product requirements
+
+Fellowship Divine serves two audiences through one platform: churches and individual believers. The church operating workspace remains a core product, while global fellowship features allow believers to participate even when their church does not use Fellowship Divine.
+
+### 15.1 Global account and profile — Accepted decision D-050
+- Each person has one global authenticated account and one personal profile.
+- The same account can participate in multiple churches, ministries, public communities and events.
+- Church membership is an explicit, separately managed relationship; account registration or following a church never makes a person an official church member.
+- A person's global profile and activity are not automatically visible to church administrators. Each workspace receives only the data required and authorised for its own membership and operations.
+- Account recovery, verified account linking and identity merge safeguards must preserve one canonical user identity.
+
+### 15.2 Open community discovery — Accepted decision D-051
+- Public communities are searchable/discoverable and can be joined immediately without administrator approval.
+- Public community membership grants only the permissions defined for that community; it does not grant church or ministry membership.
+- Public communities support clear community ownership, moderation, member removal, reporting, blocking and platform-level safety enforcement.
+- Private or unlisted spaces may be offered as explicit exceptions, not as the default for public communities.
+- Discovery listings must not expose private member data, private posts, prayer requests or restricted resources.
+
+### 15.3 Denomination-neutral positioning — Accepted decision D-052
+- The platform welcomes Christian traditions and does not enforce or promote a denomination.
+- Churches and communities may voluntarily describe their denomination/affiliation, tradition, beliefs and worship practices.
+- These descriptions are self-reported metadata, not platform endorsements or rankings.
+- Search and recommendations must not privilege a denomination by default; users may use transparent filters where appropriate.
+- Product copy must not imply doctrinal uniformity among participating churches.
+
+### 15.4 Global fellowship capabilities — roadmap scope
+Potential capabilities include public church profiles and discovery, public Christian communities, follows, community posts and discussions, Bible-study groups, prayer communities with explicit privacy controls, Christian events and registrations, sermons/media/resources, spiritual-growth tools and missions/outreach opportunities. Each capability requires its own moderation, privacy, permissions and release criteria before implementation.
+
+### 15.5 Relationship and privacy invariants
+- Global account, church membership, community membership, church follow and event registration are distinct relationships.
+- Following a church is not church membership.
+- Joining a community is not church membership.
+- A church workspace cannot enumerate or inspect a person's unrelated global communities, follows, prayer activity or event activity unless the person explicitly shares that information through a defined feature.
+- Public visibility is explicit and field/content-specific; private and sensitive content is never made public by default.
