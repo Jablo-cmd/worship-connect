@@ -51,12 +51,14 @@ insert into public.rehearsals (organisation_id, team_id, title, starts_at, ends_
   values ('b8000000-0000-4000-8000-000000000001', 'e8000000-0000-4000-8000-000000000001', 'Thursday practice', date_trunc('day', now()) + interval '5 days 16 hours', date_trunc('day', now()) + interval '5 days 18 hours', 'Warm-up, then Amazing Grace', 'Church hall');
 insert into _s select 'r2', id from public.rehearsals where title = 'Thursday practice';
 select is((select (status, timezone, created_by_membership_id = 'c8000000-0000-4000-8000-000000000007')::text from public.rehearsals where title = 'Thursday practice'), '(scheduled,Africa/Johannesburg,t)', 'RH-02 a team leader schedules a rehearsal for their team; zone and author are stamped');
+select lives_ok($$ insert into public.rehearsals (organisation_id, team_id, title, starts_at, ends_at) values ('b8000000-0000-4000-8000-000000000001', 'e8000000-0000-4000-8000-000000000001', 'Returning row', now() + interval '6 days', now() + interval '6 days 2 hours') returning id $$,
+                'RH-02b the creator gets the new row back (INSERT ... RETURNING), which is what the app and PostgREST do');
 select throws_ok($$ insert into public.rehearsals (organisation_id, team_id, title, starts_at, ends_at) values ('b8000000-0000-4000-8000-000000000001', 'e8000000-0000-4000-8000-000000000002', 'Other team', now() + interval '2 days', now() + interval '2 days 2 hours') $$, '42501', null, 'RH-03 but not for another team');
 select throws_ok($$ insert into public.rehearsals (organisation_id, title, starts_at, ends_at) values ('b8000000-0000-4000-8000-000000000001', 'Church-wide', now() + interval '2 days', now() + interval '2 days 2 hours') $$, '42501', null, 'RH-04 nor church-wide');
 select throws_ok($$ update public.rehearsals set status = 'completed' where title = 'Thursday practice' $$, '42501', null, 'RH-05 status changes only through the functions');
-select is((select string_agg(title, ',' order by title) from public.rehearsals), 'Past Thursday,Thursday practice', 'RH-06 a team leader sees only their own team''s rehearsals');
+select is((select string_agg(title, ',' order by title) from public.rehearsals), 'Past Thursday,Returning row,Thursday practice', 'RH-06 a team leader sees only their own team''s rehearsals');
 select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-4000-8000-000000000004","role":"authenticated","aal":"aal1"}', true);   -- Dan, worship director (organisation scope)
-select is((select count(*) from public.rehearsals), 3::bigint, 'RH-07 a worship director sees every rehearsal');
+select is((select count(*) from public.rehearsals), 4::bigint, 'RH-07 a worship director sees every rehearsal');
 select lives_ok($$ insert into public.rehearsals (organisation_id, title, starts_at, ends_at) values ('b8000000-0000-4000-8000-000000000001', 'Church-wide', now() + interval '9 days', now() + interval '9 days 2 hours') $$, 'RH-08 and can schedule a church-wide one');
 
 -- ------------------------------------------------------------------ people

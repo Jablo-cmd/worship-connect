@@ -288,8 +288,11 @@ grant update (required) on public.rehearsal_participants to authenticated;
 grant insert (organisation_id, rehearsal_id, song_id, kind, body, visibility) on public.rehearsal_notes to authenticated;
 grant update (body, status, visibility) on public.rehearsal_notes to authenticated;
 
+-- The row's OWN columns are used (not a re-query by id): INSERT ... RETURNING evaluates this policy for the row being inserted, and a
+-- separate lookup inside the same statement cannot see it. (Found by CI: a team leader could insert but not read the new row back.)
 create policy rehearsals_select on public.rehearsals for select to authenticated using (
-  organisation_id = any ((select private.my_org_array())::uuid[]) and private.can_see_rehearsal(id));
+  organisation_id = any ((select private.my_org_array())::uuid[])
+  and ( private.reh_perm(organisation_id, team_id, 'rehearsals.view') or private.reh_perm(organisation_id, team_id, 'rehearsals.manage') or private.reh_is_participant(id) ));
 create policy rehearsals_insert on public.rehearsals for insert to authenticated with check (private.reh_perm(organisation_id, team_id, 'rehearsals.manage'));
 create policy rehearsals_update on public.rehearsals for update to authenticated
   using (status = 'scheduled' and private.reh_perm(organisation_id, team_id, 'rehearsals.manage'))
