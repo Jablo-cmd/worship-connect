@@ -7,7 +7,7 @@ select * from no_plan();
 -- server-only tables: RLS on, NO policy, NO grants to client roles
 create temp table server_only (schema_name text, table_name text);
 insert into server_only values ('public','invitation_tokens'),('platform','admins'),('platform','support_access_grants'),
-  ('platform','takedown_requests'),('platform','organisation_status_log');
+  ('platform','takedown_requests'),('platform','organisation_status_log'),('public','church_groups');
 
 -- CAT-01 RLS enabled and forced on every table in public and platform
 select is((select count(*) from pg_tables where schemaname in ('public','platform') and not rowsecurity), 0::bigint, 'CAT-01 every public/platform table has RLS enabled');
@@ -45,7 +45,7 @@ select is((select count(*) from pg_proc p join pg_namespace n on n.oid=p.proname
 -- CAT-07 tenant tables expose (organisation_id, id) as a unique target for composite foreign keys
 select is((select count(*) from information_schema.columns c where c.table_schema='public' and c.column_name='organisation_id'
            and c.table_name not in ('audit_events','invitation_tokens','invitation_teams','membership_contacts','organisation_settings','roles','membership_status_events','policy_acceptances',
-                                 'member_numbers','song_rights','song_tags')   -- append-only / 1:1 / junction leaf tables nothing references (the last three arrived with M-040/M-050)
+                                 'member_numbers','song_rights','song_tags','church_live_status')   -- append-only / 1:1 / junction leaf tables nothing references (the last three arrived with M-040/M-050)
            and c.table_name not like 'audit_events_%'
            and not exists (select 1 from pg_index i join pg_class t on t.oid=i.indrelid join pg_namespace n on n.oid=t.relnamespace
                            where n.nspname='public' and t.relname=c.table_name and i.indisunique
@@ -123,9 +123,9 @@ select is((select count(*) from generate_series(0,3) i where to_regclass('public
 select is((select count(*) from public.audit_events_default), 0::bigint, 'CAT-21b the DEFAULT audit partition is empty (alert condition)');
 
 -- seed integrity (also MTX-01 in the API suite)
-select is((select count(*) from public.permissions), 47::bigint, 'seed: 47 permissions (45 baseline + 2 home-cell permissions)');
+select is((select count(*) from public.permissions), 50::bigint, 'seed: 50 permissions (45 baseline + 2 home-cell + 3 network)');
 select is((select count(*) from public.roles where is_system), 8::bigint, 'seed: 8 system roles');
-select is((select count(*) from public.role_permissions), 200::bigint, 'seed: 200 role-permission pairs (194 baseline + 6 home-cell grants)');
+select is((select count(*) from public.role_permissions), 208::bigint, 'seed: 208 role-permission pairs (194 baseline + 6 home-cell + 8 network grants)');
 select is((select count(*) from public.role_permissions rp join public.permissions p on p.key = rp.permission_key join public.roles r on r.id = rp.role_id where r.system_key <> 'owner' and rp.permission_key = 'org.ownership.manage'), 0::bigint, 'seed: only Owner holds org.ownership.manage');
 select is((select count(*) from public.roles r where r.is_system and not exists (select 1 from public.role_permissions rp where rp.role_id = r.id)), 0::bigint, 'seed: every system role has permissions');
 

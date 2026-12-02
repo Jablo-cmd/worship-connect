@@ -17,6 +17,8 @@ alter table public.member_numbers           disable trigger member_numbers_immut
 delete from platform.support_access_grants;
 delete from platform.takedown_requests;
 delete from platform.organisation_status_log;
+delete from public.church_live_status;
+delete from public.branch_invitations;
 delete from public.home_cell_meetings;
 delete from public.home_cell_members;
 delete from public.home_cells;
@@ -45,6 +47,8 @@ delete from public.memberships;
 delete from public.campuses;
 delete from public.organisation_settings;
 delete from public.files;
+update public.organisations set group_id = null, group_role = null;
+delete from public.church_groups;
 delete from public.organisations;
 truncate table public.audit_events;          -- TRUNCATE fires no row triggers; partitions follow the parent
 delete from storage.objects where bucket_id = 'org-files';

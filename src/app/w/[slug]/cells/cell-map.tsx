@@ -1,7 +1,12 @@
 'use client'
 import 'leaflet/dist/leaflet.css'
 import { useEffect, useRef } from 'react'
-import type { CellRow } from '@/lib/cells'
+
+/** A point on the map. `href` is optional (a head office cannot open another church's cell page); `church` is shown in network maps. */
+export type MapCell = {
+  name: string; area: string | null; status: string; approx_lat: number | null; approx_lng: number | null; member_count: number
+  last_met_on: string | null; needs_attention: boolean; leaders?: string | null; church?: string; href?: string
+}
 
 const COLOR: Record<string, string> = { active: '#15803d', attention: '#d97706', inactive: '#64748b' }
 const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
@@ -9,7 +14,7 @@ const ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">Op
 
 /** Approximate cell locations (two decimals, about 1 km). Popups are built with DOM text nodes, never HTML strings, because
  *  cell names and areas are typed by users. */
-export function CellMap({ slug, cells }: { slug: string; cells: CellRow[] }) {
+export function CellMap({ cells }: { cells: MapCell[] }) {
   const el = useRef<HTMLDivElement>(null)
   useEffect(() => {
     let map: import('leaflet').Map | undefined
@@ -28,18 +33,19 @@ export function CellMap({ slug, cells }: { slug: string; cells: CellRow[] }) {
         const box = document.createElement('div')
         const title = document.createElement('strong'); title.textContent = c.name; box.append(title)
         const line = (t: string) => { const p = document.createElement('div'); p.textContent = t; box.append(p) }
+        if (c.church) line(c.church)
         if (c.area) line(c.area)
         line(`${c.member_count} ${c.member_count === 1 ? 'member' : 'members'}${c.leaders ? ` · ${c.leaders}` : ''}`)
         line(c.last_met_on ? `Last met ${c.last_met_on}` : 'No meeting reported yet')
         if (c.needs_attention) line('Needs attention')
-        const a = document.createElement('a'); a.href = `/w/${slug}/cells/${c.cell_id}`; a.textContent = 'Open'; box.append(a)
+        if (c.href) { const a = document.createElement('a'); a.href = c.href; a.textContent = 'Open'; box.append(a) }
         L.circleMarker(ll, { radius: 9, color: '#ffffff', weight: 2, fillColor: COLOR[kind], fillOpacity: 0.95 }).bindPopup(box).addTo(map)
       }
       if (bounds.length === 1) map.setView(bounds[0], 12)
       else if (bounds.length > 1) map.fitBounds(bounds, { padding: [30, 30], maxZoom: 13 })
     })()
     return () => { cancelled = true; map?.remove() }
-  }, [cells, slug])
+  }, [cells])
   const placed = cells.filter((c) => c.approx_lat !== null && c.status !== 'closed').length
   return (
     <div className="space-y-2">

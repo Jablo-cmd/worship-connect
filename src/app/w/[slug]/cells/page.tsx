@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { getWorkspace } from '@/lib/workspace'
 import { meetingLabel, type Access, type CellRow, type Summary, type TrendRow } from '@/lib/cells'
-import { CellMap } from './cell-map'
+import { CellMap, type MapCell } from './cell-map'
 import { NewCellForm } from './new-cell-form'
 import { TrendCharts } from './trend-chart'
 
@@ -57,7 +57,7 @@ export default async function CellsPage({ params, searchParams }: { params: Prom
 
       <section aria-labelledby="h-map" className="space-y-2 rounded-xl bg-white p-4 shadow">
         <h2 id="h-map" className="font-semibold">Where the cells are</h2>
-        <CellMap slug={slug} cells={cells} />
+        <CellMap cells={cells.map((c): MapCell => ({ ...c, name: c.name, href: `/w/${slug}/cells/${c.cell_id}`, church: undefined }))} />
       </section>
 
       <section aria-labelledby="h-trend" className="space-y-2 rounded-xl bg-white p-4 shadow">

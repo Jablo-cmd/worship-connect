@@ -1,6 +1,8 @@
 import Link from 'next/link'
 import { SPACE_LABEL, getMyMembership, getMyOracle, getWorkspace } from '@/lib/workspace'
 import { loadScopes } from '@/lib/scopes'
+import { LiveCard } from './live-card'
+import type { LiveStatus, NetInfo, NetRow } from '@/lib/network'
 
 type TM = { team_id: string; membership_id: string }
 type Dept = { department_id: string; name: string; space: string; description: string | null; is_member: boolean }
@@ -17,7 +19,9 @@ export default async function WorkspaceHome({ params }: { params: Promise<{ slug
   const me = await getMyMembership(supabase, org)
   const myId = me?.id ?? ''
   const nowIso = new Date().toISOString()
-  const [cellAccess, deptRes, mine, contact, myAssigns, roles, scopes, pendingInv, suspended, teamsRes, deps] = await Promise.all([
+  const [netRes, liveRes, cellAccess, deptRes, mine, contact, myAssigns, roles, scopes, pendingInv, suspended, teamsRes, deps] = await Promise.all([
+    supabase.rpc('my_network', { p_org: org }),
+    supabase.from('church_live_status').select('is_live,title,live_since,live_until').eq('organisation_id', org).maybeSingle(),
     supabase.rpc('my_cell_access', { p_org: org }),
     supabase.rpc('my_departments', { p_org: org }),
     supabase.from('team_memberships').select('team_id,membership_id').eq('organisation_id', org).eq('membership_id', myId).eq('status', 'active'),
@@ -30,6 +34,10 @@ export default async function WorkspaceHome({ params }: { params: Promise<{ slug
     supabase.from('teams').select('id,name,category,department_id').eq('organisation_id', org).is('archived_at', null),
     supabase.from('departments').select('id,name').eq('organisation_id', org),
   ])
+  const net = ((netRes.data ?? []) as NetInfo[])[0]
+  const liveRow = liveRes.data as LiveStatus | null
+  const isLive = !!liveRow?.is_live && !!liveRow.live_until && new Date(liveRow.live_until) > new Date()
+  const netRows = net?.can_view ? (((await supabase.rpc('network_overview', { p_org: org })).data ?? []) as NetRow[]) : []
   const cellAcc = ((cellAccess.data ?? []) as { can_view: boolean; can_manage: boolean; my_cell_id: string | null }[])[0]
   const cellSummary = cellAcc?.can_view ? ((await supabase.rpc('home_cell_summary', { p_org: org })).data as { active_cells: number; needs_attention: number; members_in_cells: number }[] | null)?.[0] : undefined
   const myCell = cellAcc?.my_cell_id ? (await supabase.from('home_cells').select('id,name').eq('id', cellAcc.my_cell_id).maybeSingle()).data as { id: string; name: string } | null : null
@@ -66,6 +74,21 @@ export default async function WorkspaceHome({ params }: { params: Promise<{ slug
         <h1 className="text-xl font-semibold">Welcome{me ? `, ${me.display_name}` : ''}</h1>
         {oracle && <p className="text-sm text-slate-600">Your oracle number: <span className="font-mono font-semibold text-slate-900">{oracle}</span></p>}
       </div>
+
+      {netRows.length > 0 && (
+        <Link href={`/w/${slug}/network`} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-4 shadow hover:bg-slate-50">
+          <span className="flex items-center gap-2 font-semibold">
+            <span className="relative inline-flex h-3 w-3" aria-hidden="true">
+              {netRows.some((r) => r.is_live) && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-400 opacity-75" />}
+              <span className={`relative inline-flex h-3 w-3 rounded-full ${netRows.some((r) => r.is_live) ? 'bg-green-600' : 'bg-slate-300'}`} />
+            </span>
+            {net?.group_name}
+          </span>
+          <span className="text-sm text-slate-700">{netRows.filter((r) => r.is_live).length} of {netRows.length} churches live · {netRows.reduce((n, r) => n + r.members, 0)} members · {netRows.reduce((n, r) => n + r.cells_active, 0)} active cells</span>
+        </Link>
+      )}
+
+      {(isLive || net?.can_set_live) && <LiveCard slug={slug} live={isLive} since={isLive ? liveRow!.live_since : null} title={isLive ? liveRow!.title : null} canSet={!!net?.can_set_live} />}
 
       {(cellSummary || myCell) && (
         <section aria-labelledby="h-cells" className="space-y-2 rounded-xl bg-white p-4 shadow">

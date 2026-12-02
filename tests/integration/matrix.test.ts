@@ -28,11 +28,11 @@ function parse() {
 
 describe('MTX-01: catalogue, roles and mappings equal the matrix document', () => {
   it('45 baseline permissions plus those added later, with the documented scopes and sensitivity', async () => {
-    const { perms: base, extPerms } = parse(); expect(base.length).toBe(45); expect(extPerms.length).toBe(2)
+    const { perms: base, extPerms } = parse(); expect(base.length).toBe(45); expect(extPerms.length).toBe(5)
     const perms = [...base, ...extPerms]
     const alice = await login('alice')
     const db = (await alice.client.from('permissions').select('key,allowed_scopes,is_sensitive')).data as any[]
-    expect(db.length).toBe(47)
+    expect(db.length).toBe(50)
     for (const p of perms) {
       const row = db.find((d) => d.key === p.key); expect(row, p.key).toBeTruthy()
       expect([...row.allowed_scopes].sort(), p.key).toEqual(p.scopes); expect(row.is_sensitive, p.key).toBe(p.sensitive)
@@ -51,7 +51,7 @@ describe('MTX-01: catalogue, roles and mappings equal the matrix document', () =
       expect([...dbSet].sort(), r).toEqual([...map[r]].sort())
     }
     expect(ROLES.map((r) => baseMap[r].size)).toEqual([45, 44, 14, 30, 23, 19, 17, 2])     // baseline counts are frozen
-    expect(ROLES.map((r) => map[r].size)).toEqual([47, 46, 16, 30, 23, 19, 17, 2])         // + cells.view / cells.manage for Owner, Admin, Pastor
+    expect(ROLES.map((r) => map[r].size)).toEqual([50, 48, 18, 31, 23, 19, 17, 2])         // + cells.* (Owner, Admin, Pastor) + network.* / live.manage
   })
 })
 
