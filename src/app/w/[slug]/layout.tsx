@@ -15,6 +15,7 @@ export default async function WorkspaceLayout({ children, params }: { children: 
         <nav aria-label="Workspace" className="flex gap-1">
           <Link href={`/w/${slug}`} className={link}>Home</Link>
           <Link href={`/w/${slug}/members`} className={link}>Members</Link>
+          <Link href={`/w/${slug}/structure`} className={link}>Structure</Link>
           <Link href={`/w/${slug}/invitations`} className={link}>Invitations</Link>
         </nav>
       </header>
