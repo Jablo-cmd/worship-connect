@@ -205,6 +205,15 @@ A ministry such as Fellowship Divine Ministries (head office in Bedford View, br
 * **Audit.** Creating, inviting, linking, leaving and removing are all audit events (severity `security`) on the churches involved.
 * Not built: campus-scoped network roles, a head office editing or acting inside a branch, more than one level of hierarchy, automatic "online" from member activity, notifications when a church goes live.
 
+### D-049 — Services and setlists: working copy for planners, published revision for members
+**Status:** Accepted (2026-12-02)  
+A service has a **working copy** (programme items, songs, sections) that planners edit, and **immutable revisions** created only by publishing. Members read only the **latest published revision** (a JSON snapshot), never the working-copy tables, so a half-finished edit is never seen. Consequences:
+* A song chosen for a service **copies** the arrangement's key, tempo, time signature and sections; the library changing later never rewrites a plan, and a song used in any service cannot be deleted. Editing a service's key or structure never touches the library.
+* Publishing a changed service creates a new revision with a **plain-language change list** (time moved, item added or removed, key changed, order changed). `is_material` is recorded now so notifications can use it later; no notification is sent yet.
+* Cancelling a published service creates a "cancelled" revision, so members see the cancellation with its reason. Restoring returns it to a draft that members still see as cancelled until republished. Completed services are frozen.
+* Status is never client-writable; it changes only through `publish_service`, `cancel_service`, `restore_service`, `complete_service`. Permissions are the existing `services.*` set (worship directors create/edit/publish; pastors read drafts and publish; members view published). Campus-scoped holders are limited to their campus; a service with no campus needs organisation scope.
+* **Not in this slice:** assignments and member responses, service types/templates/recurring series, service notes, notifications of changes, per-service lyrics and charts (blocked on the copyright acceptance step, D-040), calendar views.
+
 ## Changing a decision
 
 1. Add or update a decision with reason.

@@ -29,8 +29,10 @@ export default async function DepartmentSpace({ params }: { params: Promise<{ sl
       {dept.space === 'music' ? (
         <section aria-labelledby="h-tools" className="space-y-2 rounded-xl bg-white p-4 shadow">
           <h2 id="h-tools" className="font-semibold">Tools</h2>
-          <ul className="text-sm"><li><Link href={`/w/${slug}/songs`} className="font-medium text-indigo-700">Song library</Link>
-            <span className="text-slate-600"> — songs, keys, arrangements and copyright records</span></li></ul>
+          <ul className="space-y-1 text-sm">
+            <li><Link href={`/w/${slug}/services`} className="font-medium text-indigo-700">Services and setlists</Link><span className="text-slate-600"> — plan the programme, pick songs and keys, publish to members</span></li>
+            <li><Link href={`/w/${slug}/songs`} className="font-medium text-indigo-700">Song library</Link><span className="text-slate-600"> — songs, keys, arrangements and copyright records</span></li>
+          </ul>
         </section>
       ) : (
         <section aria-labelledby="h-tools" className="space-y-1 rounded-xl border border-dashed border-slate-300 bg-white p-4">

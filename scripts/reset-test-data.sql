@@ -13,10 +13,16 @@ alter table public.membership_status_events disable trigger membership_status_ev
 alter table public.policy_acceptances       disable trigger policy_acceptances_block;
 alter table platform.organisation_status_log disable trigger organisation_status_log_block;
 alter table public.member_numbers           disable trigger member_numbers_immutable;
+alter table public.service_revisions        disable trigger service_revisions_immutable;
 
 delete from platform.support_access_grants;
 delete from platform.takedown_requests;
 delete from platform.organisation_status_log;
+delete from public.service_revisions;
+delete from public.service_song_sections;
+delete from public.service_songs;
+delete from public.service_programme_items;
+delete from public.services;
 delete from public.church_live_status;
 delete from public.branch_invitations;
 delete from public.home_cell_meetings;
@@ -57,3 +63,4 @@ alter table public.membership_status_events enable trigger membership_status_eve
 alter table public.policy_acceptances       enable trigger policy_acceptances_block;
 alter table platform.organisation_status_log enable trigger organisation_status_log_block;
 alter table public.member_numbers           enable trigger member_numbers_immutable;
+alter table public.service_revisions        enable trigger service_revisions_immutable;

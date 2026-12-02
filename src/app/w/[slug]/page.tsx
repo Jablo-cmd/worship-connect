@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { SPACE_LABEL, getMyMembership, getMyOracle, getWorkspace } from '@/lib/workspace'
 import { loadScopes } from '@/lib/scopes'
 import { LiveCard } from './live-card'
+import { fmtWhen } from '@/lib/tz'
 import type { LiveStatus, NetInfo, NetRow } from '@/lib/network'
 
 type TM = { team_id: string; membership_id: string }
@@ -34,6 +35,16 @@ export default async function WorkspaceHome({ params }: { params: Promise<{ slug
     supabase.from('teams').select('id,name,category,department_id').eq('organisation_id', org).is('archived_at', null),
     supabase.from('departments').select('id,name').eq('organisation_id', org),
   ])
+  const [revRes, tzRes] = await Promise.all([
+    supabase.from('service_revisions').select('service_id,revision_number,kind,is_material,title,starts_at').eq('organisation_id', org).gte('starts_at', new Date(new Date().getTime() - 3 * 3600000).toISOString()).order('starts_at').limit(40),
+    supabase.from('organisations').select('timezone').eq('id', org).single(),
+  ])
+  const tz = (tzRes.data as { timezone: string } | null)?.timezone ?? 'UTC'
+  const latest = new Map<string, { service_id: string; revision_number: number; kind: string; is_material: boolean; title: string; starts_at: string }>()
+  for (const r of (revRes.data ?? []) as { service_id: string; revision_number: number; kind: string; is_material: boolean; title: string; starts_at: string }[]) {
+    const cur = latest.get(r.service_id); if (!cur || r.revision_number > cur.revision_number) latest.set(r.service_id, r)
+  }
+  const upcoming = [...latest.values()].sort((a, b) => a.starts_at.localeCompare(b.starts_at)).slice(0, 3)
   const net = ((netRes.data ?? []) as NetInfo[])[0]
   const liveRow = liveRes.data as LiveStatus | null
   const isLive = !!liveRow?.is_live && !!liveRow.live_until && new Date(liveRow.live_until) > new Date()
@@ -172,7 +183,23 @@ export default async function WorkspaceHome({ params }: { params: Promise<{ slug
 
       <section aria-labelledby="h-up" className={card}>
         <h2 id="h-up" className="font-semibold">Upcoming</h2>
-        <p className="text-sm text-slate-600">Your services, rehearsals and assignments will appear here once service planning is available.</p>
+        {upcoming.length === 0
+          ? <p className="text-sm text-slate-600">No services have been published yet. Assignments and rehearsals will appear here once they are available.</p>
+          : (
+            <ul className="space-y-2">
+              {upcoming.map((u) => (
+                <li key={u.service_id}>
+                  <Link href={`/w/${slug}/services/${u.service_id}`} className="block rounded-lg border border-slate-200 p-3 hover:bg-slate-50">
+                    <span className="font-medium text-indigo-700">{u.title}</span>
+                    <span className="ml-2 text-sm text-slate-600">{fmtWhen(u.starts_at, tz)}</span>
+                    {u.kind === 'cancelled' && <span className="ml-2 rounded bg-red-100 px-2 py-0.5 text-xs text-red-800">Cancelled</span>}
+                    {u.kind === 'amended' && u.is_material && <span className="ml-2 rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-800">Updated</span>}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        <Link href={`/w/${slug}/services`} className="text-sm text-indigo-700 underline">All services</Link>
       </section>
     </div>
   )
