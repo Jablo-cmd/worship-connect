@@ -214,6 +214,16 @@ A service has a **working copy** (programme items, songs, sections) that planner
 * Status is never client-writable; it changes only through `publish_service`, `cancel_service`, `restore_service`, `complete_service`. Permissions are the existing `services.*` set (worship directors create/edit/publish; pastors read drafts and publish; members view published). Campus-scoped holders are limited to their campus; a service with no campus needs organisation scope.
 * **Not in this slice:** assignments and member responses, service types/templates/recurring series, service notes, notifications of changes, per-service lyrics and charts (blocked on the copyright acceptance step, D-040), calendar views.
 
+### D-050 — Assignments: slots, invitations, replies and conflicts
+**Status:** Accepted (2026-12-02); answers D-026 (leaders may reply for a member: yes, and the row records it)  
+* **One row is one slot** (`service_assignments`): a position on a service, optionally owned by a team, optionally filled by one person. An unfilled slot is how "we still need a drummer" is recorded and shown (in red). Positions are a per-church list (`positions`), loadable from a standard list.
+* **Invitations are explicit and only for published services.** Putting a person in a slot tells them nothing; they cannot see it until a planner sends invitations. Replacing the person withdraws the invitation and clears the previous reply and decline reason.
+* **A missing reply is never a yes.** Replies are accepted, declined, tentative; everything else is shown as "Awaiting reply". A decline reason is stored apart (`service_assignment_private`), readable only by the person and those who may assign. Members see who is serving, without declined people. A leader may answer on someone's behalf (a phone call); `responded_by_membership_id` records that they did.
+* **Conflicts are checked by the database before a person is placed:** another draft or published service overlapping in time, or the person's own unavailable dates (dates only, no reason; visible to the person and to those who may assign them). Nothing is written until a leader acknowledges, and the acknowledgement is recorded on the row.
+* **Who may assign follows the slot's team** (`services.assign` by team ancestry): a team leader fills only their own team's slots and sees only those; a slot with no team needs organisation scope. Cancelled or completed services are locked. Assignments are live data and are **not** part of the published revision, so assigning people never creates a "service changed" revision.
+* A copied service gets the same slots, **empty**: nobody is assigned silently.
+* **Not built:** notifications (people discover requests on Home and My schedule), availability by weekly pattern, skills- and position-based suggestions, swaps between members, arrival-time defaults, reminders, attendance recording after the service.
+
 ## Changing a decision
 
 1. Add or update a decision with reason.
