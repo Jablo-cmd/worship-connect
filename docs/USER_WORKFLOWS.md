@@ -1,4 +1,4 @@
-# Worship Connect — User Workflows
+# Fellowship — User Workflows
 
 **Version:** 1.0 | **Status:** Initial UX baseline
 

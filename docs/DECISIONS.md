@@ -1,4 +1,4 @@
-# Worship Connect — Decision Log
+# Fellowship — Decision Log
 
 Record confirmed direction, provisional decisions and open questions here. Update this file when a decision changes.
 
@@ -55,7 +55,7 @@ Mobile-first responsive web experience; defer native apps until product validati
 ## Open decisions
 
 ### D-012 — Final brand
-Is Worship Connect the final public name? Confirm visual identity, domain and tagline.
+**Status:** Accepted (2026-12-02): the product is called **Fellowship**, positioned as an all-inclusive church management system with a space per department (see D-045). Visual identity, domain and tagline remain open. The repository name `worship-connect` is unchanged.
 
 ### D-013 — Onboarding
 Self-service church registration, invitation-led registration or approval/verification?

@@ -54,7 +54,7 @@ function LoginForm() {
 export default function LoginPage() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-6 p-4">
-      <p className="text-2xl font-bold text-indigo-700">Worship Connect</p>
+      <p className="text-2xl font-bold text-indigo-700">Fellowship</p>
       <Suspense><LoginForm /></Suspense>
     </main>
   )

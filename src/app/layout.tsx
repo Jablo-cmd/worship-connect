@@ -2,8 +2,8 @@ import './globals.css'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
-  title: 'Worship Connect',
-  description: 'One place to organise people, prepare music, coordinate services and manage worship ministry operations.',
+  title: 'Fellowship',
+  description: 'The all-inclusive church management system: members, departments, worship, finance and operations in one place.',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

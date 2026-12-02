@@ -1,10 +1,10 @@
-# Worship Connect — Product Requirements Document
+# Fellowship — Product Requirements Document
 
 **Version:** 1.0 | **Status:** Initial product baseline | **Product:** Multi-tenant SaaS
 
 ## 1. Vision
 
-Worship Connect is a unified operating platform for church worship ministries. It connects people management, music preparation, service planning, rehearsals, communication, meetings and technical production.
+Fellowship is a unified operating platform for churches: a shared member database with a space for every department. The worship ministry (people, music, services, rehearsals, communication, meetings and technical production) is the first department module, and the one this document specifies in detail. It connects people management, music preparation, service planning, rehearsals, communication, meetings and technical production.
 
 It is not merely a messaging app, calendar or song database. It supports the full operational lifecycle: plan, assign, prepare, rehearse, execute and review.
 

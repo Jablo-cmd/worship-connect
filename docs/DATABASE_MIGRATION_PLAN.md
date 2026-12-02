@@ -1,4 +1,4 @@
-# Worship Connect — Database Migration Plan
+# Fellowship — Database Migration Plan
 
 **Version:** 0.1 (draft for review) | **Status:** Proposed — **no migration exists and none should be created until this specification is approved.**
 

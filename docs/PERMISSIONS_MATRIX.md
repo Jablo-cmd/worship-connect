@@ -1,4 +1,4 @@
-# Worship Connect — Permissions Matrix
+# Fellowship — Permissions Matrix
 
 **Version:** 0.1 (draft for review) | **Status:** Proposed — specification only; nothing here is implemented or tested.
 

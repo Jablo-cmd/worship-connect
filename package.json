@@ -1,8 +1,8 @@
 {
-  "name": "worship-connect",
+  "name": "fellowship",
   "private": true,
   "version": "0.0.0",
-  "description": "Worship Connect - database foundation, migrations and security tests",
+  "description": "Fellowship - database foundation, migrations and security tests",
   "type": "module",
   "scripts": {
     "test": "vitest run",

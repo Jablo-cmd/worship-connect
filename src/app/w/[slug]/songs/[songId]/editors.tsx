@@ -61,7 +61,7 @@ export function RightsEditor({ slug, songId, values }: { slug: string; songId: s
   return (
     <form onSubmit={onSubmit} className="space-y-3 rounded-xl bg-white p-4 shadow">
       <h2 className="font-semibold">Copyright and licensing</h2>
-      <p className="text-sm text-slate-600">Record how your church may use this song. Worship Connect does not verify rights; this is your record. Lyrics, chord text and audio storage stay off until rights controls are completed.</p>
+      <p className="text-sm text-slate-600">Record how your church may use this song. Fellowship does not verify rights; this is your record. Lyrics, chord text and audio storage stay off until rights controls are completed.</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="text-sm sm:col-span-2">Rights basis
           <select name="rights_basis" defaultValue={values.rights_basis} className={input}>{BASES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>

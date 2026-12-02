@@ -1,8 +1,8 @@
-# Worship Connect
+# Fellowship
 
-**A complete operating platform for worship ministries.**
+**The all-inclusive church management system.**
 
-Worship Connect is a multi-tenant SaaS platform for churches to organise people, prepare music, coordinate services, manage rehearsals, operate technical production and communicate in one shared workspace.
+Fellowship is a multi-tenant SaaS platform that runs a whole church from one place. Every department (music, finance, operations, media, pastoral care and more) gets its own space behind a single sign-in, on top of a shared member database. Worship and music tooling is the first department module built; others follow.
 
 ## Product promise
 
@@ -97,4 +97,4 @@ Documentation describes intended behaviour; it does not mean functionality or se
 9. Avoid unnecessary dependencies and scope changes.
 10. Never commit secrets or real sensitive test data.
 
-The working product name is **Worship Connect**, matching the repository. Final brand identity remains open.
+The product name is **Fellowship** (decided 2026-12-02). The GitHub repository is still named `worship-connect`; renaming it is a separate, optional step. Visual identity and domain remain open.
