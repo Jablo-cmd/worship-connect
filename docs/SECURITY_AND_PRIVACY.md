@@ -131,3 +131,22 @@ Use at least Tenant A and Tenant B:
 9. Storage URL cannot bypass access policy.
 10. Realtime cannot leak cross-tenant events.
 11. Privileged route rejects unauthorised callers before elevated access.
+
+
+## 16. Global identity and community security requirements
+
+The global identity, community and church workspace scopes must remain separately authorised.
+
+- Maintain one canonical authenticated user identity and one owner-controlled global profile. Do not create duplicate user identities for each church or community.
+- Global profile fields are private to the owner unless explicitly published. Public profile fields must be selected deliberately.
+- Church workspace access continues to require active membership and tenant-scoped authorisation. A global account alone is not a church membership.
+- Community membership is a separate relationship with community-scoped permissions. It must never be treated as a church membership or grant access to church tenant data.
+- Following a church and registering for an event are separate relationships and grant no workspace access.
+- Public communities are open to join without approval. This does not make all community content public: private content, member lists and restricted resources retain their own visibility controls.
+- Public discovery endpoints must return allow-listed published fields only; never serialise full tenant or user records and attempt to hide fields in the client.
+- Community features must provide reporting, blocking, moderation and auditable enforcement before public launch.
+- Prayer requests, pastoral-care records and other sensitive content require explicit privacy controls and narrowly scoped access. They must not be public by default.
+- Add automated tests proving that church administrators cannot read unrelated global activity, community members cannot read church workspace data, and a public community join cannot create or imply church membership.
+- Denomination and tradition fields are self-described metadata. They must not be used as an authorisation signal or as an undisclosed ranking preference.
+
+These requirements supplement, and do not weaken, the tenant-isolation release gate in §14.
