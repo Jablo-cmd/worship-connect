@@ -12,8 +12,11 @@ export default async function WorkspaceLayout({ children, params }: { children: 
           <Link href="/workspaces" className="text-sm text-indigo-700">&larr; All workspaces</Link>
           <p className="text-2xl font-bold">{ws.name}</p>
         </div>
-        <nav aria-label="Workspace" className="flex gap-1">
+        <nav aria-label="Workspace" className="flex flex-wrap gap-1">
           <Link href={`/w/${slug}`} className={link}>Home</Link>
+          <Link href={`/w/${slug}/directory`} className={link}>Directory</Link>
+          <Link href={`/w/${slug}/teams`} className={link}>Teams</Link>
+          <Link href={`/w/${slug}/me`} className={link}>My profile</Link>
           <Link href={`/w/${slug}/members`} className={link}>Members</Link>
           <Link href={`/w/${slug}/structure`} className={link}>Structure</Link>
           <Link href={`/w/${slug}/invitations`} className={link}>Invitations</Link>

@@ -22,3 +22,10 @@ export function friendlyError(error: { message: string; code?: string }): string
   if (error.message.includes('last_owner') || error.message.toLowerCase().includes('last owner')) return 'A workspace must keep at least one owner.'
   return 'Something went wrong. Please try again.'
 }
+
+/** The caller's own active membership id in this workspace (RLS always shows a user their own row). */
+export async function getMyMembership(supabase: Awaited<ReturnType<typeof createClient>>, org: string) {
+  const { data: { user } } = await supabase.auth.getUser()
+  const { data } = await supabase.from('memberships').select('id,display_name,home_campus_id').eq('organisation_id', org).eq('user_id', user?.id ?? '').maybeSingle()
+  return data as { id: string; display_name: string; home_campus_id: string | null } | null
+}
