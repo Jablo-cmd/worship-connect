@@ -178,3 +178,58 @@ Before migrations:
 - How is song licensing represented?
 - How are stage layouts stored and versioned?
 - Should service and rehearsal attendance share an event abstraction?
+
+
+## 16. Global identity and fellowship domains
+
+These concepts extend the church-operations model; they must not weaken church tenant boundaries. Global records are not church-owned unless explicitly stated.
+
+### 16.1 Global identity
+- **Global User:** canonical authentication identity supplied by the auth provider.
+- **Global Profile:** one user-owned profile with personal display name, avatar, locale, timezone and privacy preferences. One profile exists per global user.
+- **Church Membership:** explicit relationship from a global user to one church organisation, with independent status, member number and tenant-scoped roles.
+- **Church Follow:** optional relationship expressing interest in a public church profile. It is not membership and grants no workspace permissions.
+
+Church-specific display name, member number, role, contact visibility and operational details belong to the church membership/context, not a duplicate global identity. A church may not query a user's unrelated global relationships.
+
+### 16.2 Public church presence
+- **Public Church Profile:** explicitly published fields for a church, such as public name, description, country/region, public contact channels, website, service information, language and self-described tradition/affiliation.
+- **Church Profile Visibility:** explicit publication state and field-level controls. Private tenant settings, membership rosters and operational records are never exposed through the public profile.
+- **Tradition/Affiliation Metadata:** optional self-description; not a platform-assigned doctrinal classification or endorsement.
+
+### 16.3 Global communities
+- **Community:** global community record with owner, name, description, category, language, visibility, moderation settings and timestamps. A community may be independent or associated with a church/ministry, but association alone grants no access to the church tenant.
+- **Community Membership:** relationship between global user and community, with status and community-scoped role. Distinct from church membership and department/team membership.
+- **Community Content:** posts, comments, reactions and resources, each with explicit visibility and moderation state.
+- **Community Report/Moderation Action:** reports, blocks, removals, restrictions and audit history.
+
+Public communities are discoverable and joinable immediately without approval (D-051). Private/unlisted access is an explicit exception. Membership in an open community does not grant access to private content or church workspaces.
+
+### 16.4 Events and participation
+- **Global Event:** public or restricted event hosted by a church, ministry or community, with timezone, location/online details, publication state and registration rules.
+- **Event Registration:** user-to-event relationship. Registration or attendance does not create church membership.
+- **Event Attendance:** optional attendance record with privacy and retention controls.
+
+### 16.5 Relationship invariants
+A Global User may have zero or more Church Memberships, Church Follows, Community Memberships and Event Registrations. These relationships must never be collapsed into one generic membership table without an explicit type and independent authorisation model.
+
+## 17. Global domain relationship overview
+
+Global User
+  |-- Global Profile (one)
+  |-- Church Memberships -- Church Organisations / Workspaces
+  |-- Church Follows -- Public Church Profiles
+  |-- Community Memberships -- Global Communities -- Community Content
+  |-- Event Registrations -- Global Events
+
+Church Membership -- tenant-scoped roles, teams, services and operations
+Community Membership -- community-scoped permissions and moderation only
+
+## 18. Global domain security requirements
+
+- Global profile access is owner-controlled, with explicitly published public fields only.
+- Church tenant RLS remains anchored to active church membership and tenant-specific permissions.
+- Community policies are scoped to community membership and content visibility; they do not reuse church roles as global authority.
+- Public community discovery may reveal public community metadata, not private membership lists or restricted content.
+- Sensitive prayer/care content requires separate explicit privacy and access design before implementation.
+- Report, block, moderation and platform safety actions must be auditable.
