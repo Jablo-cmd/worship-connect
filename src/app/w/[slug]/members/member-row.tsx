@@ -5,7 +5,7 @@ import { RoleScopePicker, type PickRole } from '@/components/role-scope-picker'
 import type { ScopeOpt } from '@/lib/scopes'
 
 export type Assignment = { id: string; role_id: string; role_name: string; scope_label?: string }
-export type Member = { id: string; display_name: string; status: string; isMe: boolean; assignments: Assignment[] }
+export type Member = { id: string; oracle?: string; display_name: string; status: string; isMe: boolean; assignments: Assignment[] }
 
 export function MemberRow({ slug, member, roles, scopes }: { slug: string; member: Member; roles: PickRole[]; scopes: ScopeOpt[] }) {
   const [pending, start] = useTransition()
@@ -19,6 +19,7 @@ export function MemberRow({ slug, member, roles, scopes }: { slug: string; membe
     <li className="space-y-2 rounded-xl bg-white p-4 shadow">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-medium">{member.display_name}{member.isMe && <span className="ml-2 text-xs text-slate-500">(you)</span>}
+          {member.oracle && <span className="ml-2 rounded bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-700" title="Oracle number">#{member.oracle}</span>}
           {member.status !== 'active' && <span className="ml-2 rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-800">{member.status}</span>}</p>
         {!member.isMe && (
           <div className="flex gap-2">

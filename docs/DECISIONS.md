@@ -179,6 +179,18 @@ Status/category columns use `text` with `CHECK`, which is easier to evolve in mi
 **Status:** Open — requires legal advice (risk R-9)  
 Members cannot read `member_private_notes` about themselves in the application; how access requests are satisfied must be decided with legal input.
 
+### D-044 — Oracle numbers (member numbers)
+**Status:** Accepted (2026-12-02)  
+Every membership receives a five-digit number (10000–99999), unique within its church, assigned by the database (`member_numbers`, M-050), immutable and never reused. It is an **identifier for leaders and registers, not a credential**: with only 90,000 values it is guessable, so it must never be used to sign in or prove identity. Visible to the member and to leaders who may see that member's contact details. Different churches may hold the same number. Rejected: sign-in by number (brute-forceable), manual assignment (collisions, no benefit yet).
+
+### D-045 — Department spaces
+**Status:** Accepted (2026-12-02)  
+A department has a `space` kind (`music`, `finance`, `operations`, `media`, `pastoral`, `general`). A person is a **department member** when they are on an active team inside a non-archived department, or hold a department-scoped role there. After one sign-in the home screen shows a tile per department the person belongs to (structure managers see all). `music` opens the worship tools (song library); the other kinds are empty spaces (people, teams, protection) until their modules exist. Finance features themselves remain out of scope (PRD §11).
+
+### D-046 — MFA for department members, enforced in the database
+**Status:** Accepted (2026-12-02); resolves D-027 for department members  
+Department members must hold a verified authenticator-app (TOTP) factor: the session JWT must carry `aal = aal2`. Ordinary members are never asked. Enforcement lives in `private.mfa_ok()`, applied inside `my_org_ids`, `my_org_array`, `is_member`, `my_membership_id`, `has_perm` and `has_perm_over_member` (M-051), so a password-only session sees an **empty church** even through direct API calls; the `/mfa` page is only the friendly path. `my_workspaces()` is deliberately ungated and reports `mfa_required` / `mfa_satisfied`. The requirement is `organisation_settings.require_mfa_for_department_members` (default on, platform-only to change; church admins cannot weaken it). Consequences: joining a department team immediately gates that person's password-only sessions; the first enrolment happens at that moment; a lost authenticator needs a platform operator to remove the factor (no self-service recovery yet). SMS codes rejected (cost, weaker). The older `require_aal2()` hook for privileged actions is unchanged and still inert.
+
 ## Changing a decision
 
 1. Add or update a decision with reason.

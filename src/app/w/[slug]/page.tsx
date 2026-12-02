@@ -1,8 +1,9 @@
 import Link from 'next/link'
-import { getMyMembership, getWorkspace } from '@/lib/workspace'
+import { SPACE_LABEL, getMyMembership, getMyOracle, getWorkspace } from '@/lib/workspace'
 import { loadScopes } from '@/lib/scopes'
 
 type TM = { team_id: string; membership_id: string }
+type Dept = { department_id: string; name: string; space: string; description: string | null; is_member: boolean }
 type Team = { id: string; name: string; category: string; department_id: string | null }
 
 const card = 'space-y-2 rounded-xl bg-white p-4 shadow'
@@ -16,7 +17,8 @@ export default async function WorkspaceHome({ params }: { params: Promise<{ slug
   const me = await getMyMembership(supabase, org)
   const myId = me?.id ?? ''
   const nowIso = new Date().toISOString()
-  const [mine, contact, myAssigns, roles, scopes, pendingInv, suspended, teamsRes, deps] = await Promise.all([
+  const [deptRes, mine, contact, myAssigns, roles, scopes, pendingInv, suspended, teamsRes, deps] = await Promise.all([
+    supabase.rpc('my_departments', { p_org: org }),
     supabase.from('team_memberships').select('team_id,membership_id').eq('organisation_id', org).eq('membership_id', myId).eq('status', 'active'),
     supabase.from('membership_contacts').select('phone,contact_email').eq('membership_id', myId).maybeSingle(),
     supabase.from('membership_role_assignments').select('role_id,scope_type,campus_id,ministry_id,department_id,team_id,expires_at').eq('organisation_id', org).eq('membership_id', myId).is('revoked_at', null),
@@ -27,6 +29,8 @@ export default async function WorkspaceHome({ params }: { params: Promise<{ slug
     supabase.from('teams').select('id,name,category,department_id').eq('organisation_id', org).is('archived_at', null),
     supabase.from('departments').select('id,name').eq('organisation_id', org),
   ])
+  const oracle = myId ? await getMyOracle(supabase, myId) : null
+  const depts = ((deptRes.data ?? []) as Dept[])
   const myTeamIds = ((mine.data ?? []) as TM[]).map((r) => r.team_id)
   const mates = myTeamIds.length
     ? (await supabase.from('team_memberships').select('team_id,membership_id').eq('organisation_id', org).eq('status', 'active').in('team_id', myTeamIds)).data as TM[] | null
@@ -54,7 +58,30 @@ export default async function WorkspaceHome({ params }: { params: Promise<{ slug
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-semibold">Welcome{me ? `, ${me.display_name}` : ''}</h1>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h1 className="text-xl font-semibold">Welcome{me ? `, ${me.display_name}` : ''}</h1>
+        {oracle && <p className="text-sm text-slate-600">Your oracle number: <span className="font-mono font-semibold text-slate-900">{oracle}</span></p>}
+      </div>
+
+      <section aria-labelledby="h-depts" className="space-y-2">
+        <h2 id="h-depts" className="font-semibold">Departments</h2>
+        {depts.length === 0
+          ? <p className="rounded-xl bg-white p-4 text-sm text-slate-600 shadow">You are not in a department yet. When a leader adds you to a department team, its tile appears here.</p>
+          : (
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {depts.map((d) => (
+                <li key={d.department_id}>
+                  <Link href={`/w/${slug}/d/${d.department_id}`} className="block h-full rounded-xl bg-white p-4 shadow hover:bg-slate-50">
+                    <span className="text-lg font-semibold text-indigo-700">{d.name}</span>
+                    <span className="ml-2 rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{SPACE_LABEL[d.space] ?? d.space}</span>
+                    {d.description && <span className="mt-1 block text-sm text-slate-600">{d.description}</span>}
+                    {!d.is_member && <span className="mt-1 block text-xs text-slate-500">You can open this because you manage the church structure.</span>}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+      </section>
 
       {needsContact && (
         <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">

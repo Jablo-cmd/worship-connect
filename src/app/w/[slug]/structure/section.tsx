@@ -3,7 +3,8 @@ import { useKeepInput } from '@/lib/use-keep-input'
 import { useActionState, useEffect, useRef, useState, useTransition } from 'react'
 import { addNode, archiveNode, type Kind } from './actions'
 
-export type Item = { id: string; name: string; parentLabel?: string; category?: string | null }
+export type Item = { id: string; name: string; parentLabel?: string; category?: string | null; space?: string }
+export type SpaceOpt = { value: string; label: string }
 export type ParentOpt = { value: string; label: string; group: string }
 
 const input = 'rounded border border-slate-300 px-3 py-2 text-sm'
@@ -15,6 +16,7 @@ function ItemRow({ slug, kind, item }: { slug: string; kind: Kind; item: Item })
     <li className="flex flex-wrap items-center justify-between gap-2 py-2">
       <div>
         <span className="font-medium">{item.name}</span>
+        {item.space && <span className="ml-2 rounded bg-indigo-50 px-2 py-0.5 text-xs text-indigo-700">{item.space}</span>}
         {item.category && <span className="ml-2 rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{item.category}</span>}
         {item.parentLabel && <span className="ml-2 text-xs text-slate-500">in {item.parentLabel}</span>}
         {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
@@ -26,8 +28,8 @@ function ItemRow({ slug, kind, item }: { slug: string; kind: Kind; item: Item })
   )
 }
 
-export function StructureSection({ slug, kind, title, noun, items, parents, categories }:
-  { slug: string; kind: Kind; title: string; noun: string; items: Item[]; parents?: ParentOpt[]; categories?: string[] }) {
+export function StructureSection({ slug, kind, title, noun, items, parents, categories, spaces }:
+  { slug: string; kind: Kind; title: string; noun: string; items: Item[]; parents?: ParentOpt[]; categories?: string[]; spaces?: SpaceOpt[] }) {
   const [state, action] = useActionState(addNode.bind(null, slug, kind), undefined)
   const { onSubmit, pending } = useKeepInput(action)
   const formRef = useRef<HTMLFormElement>(null)
@@ -48,6 +50,12 @@ export function StructureSection({ slug, kind, title, noun, items, parents, cate
             <select name="parent" defaultValue="" className={`mt-1 block ${input}`}>
               <option value="">(none)</option>
               {groups.map((g) => <optgroup key={g} label={g}>{parents.filter((p) => p.group === g).map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}</optgroup>)}
+            </select></label>
+        )}
+        {spaces && (
+          <label className="text-sm">Type
+            <select name="space" defaultValue="general" className={`mt-1 block ${input}`}>
+              {spaces.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
             </select></label>
         )}
         {categories && (

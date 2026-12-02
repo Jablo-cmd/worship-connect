@@ -395,3 +395,11 @@ Test-code defects found along the way (not product defects): a NUL byte in a fil
 4. **Review:** independent security review of every `SECURITY DEFINER` function and policy; penetration test (tenant isolation, invitations, storage, realtime); legal decisions D-016/D-033/D-040/D-043.
 5. **MFA is deferred by decision** (D-027): the `require_aal2()` hook exists and is inert.
 6. **Performance** was measured at SQL level on a local database (spike S-4); repeat on production-class hardware at realistic volumes before launch.
+
+## 11. Addendum (2026-12-02): music core, oracle numbers, department spaces and MFA
+
+* **M-040…M-043** (music core, arrangements, RLS, section-move fix): arrived on the app branch; their API suite (`music.test.ts`) had not run in CI at the time of writing.
+* **M-050** `member_numbers` + assignment trigger + backfill. **M-051** `departments.space`, `organisation_settings.require_mfa_for_department_members`, the MFA gate inside the authorisation helpers, `my_workspaces()` (now returns `mfa_required`, `mfa_satisfied`), `my_departments()`, `department_roster()`. Decisions D-044…D-046.
+* **Rollout effect:** M-051 turns the gate on for every existing church. Anyone already on a department team must enrol an authenticator app at their next visit.
+* **Verified locally (Postgres 16 with a mocked Supabase layer, not a real Supabase stack):** all migrations apply; `001_catalogue` 37/37; `002_functions_and_triggers` 31/31; new `003_oracle_departments_mfa` 41/41 (and 7 of them fail when the gate is removed). **Not run:** the Vitest API suites (need a Supabase stack), including the new `department-mfa.test.ts`, which drives real TOTP enrolment.
+* **Known limits:** no self-service recovery of a lost authenticator; oracle-number space exhaustion (90,000 per church) raises `oracle_numbers_exhausted` but its fallback path is untested; the gate adds two indexed lookups to each permission check for password-only sessions of ordinary members (aal2 sessions short-circuit).

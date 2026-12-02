@@ -20,7 +20,12 @@ function LoginForm() {
     if (mode === 'signin') {
       const { error } = await supabase.auth.signInWithPassword({ email, password })
       if (error) setMsg('Sign-in failed. Check your email and password.')
-      else { router.replace(dest); router.refresh() }
+      else {
+        // A person who already has an authenticator app is asked for the code now, as part of signing in.
+        const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel()
+        router.replace(aal?.nextLevel === 'aal2' && aal.currentLevel !== 'aal2' ? `/mfa?next=${encodeURIComponent(dest)}` : dest)
+        router.refresh()
+      }
     } else {
       const { error } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: `${location.origin}${dest}` } })
       setMsg(error ? error.message : 'Check your email to confirm your address, then sign in.')

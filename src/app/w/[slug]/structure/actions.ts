@@ -1,7 +1,7 @@
 'use server'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
-import { friendlyError, getWorkspace } from '@/lib/workspace'
+import { SPACES, friendlyError, getWorkspace } from '@/lib/workspace'
 
 export type Kind = 'campuses' | 'ministries' | 'departments' | 'teams'
 export type StructResult = { error?: string; ok?: boolean }
@@ -29,6 +29,11 @@ export async function addNode(slug: string, kind: Kind, _prev: StructResult | un
   if (kind === 'departments' || kind === 'teams') {
     const cat = String(form.get('category') ?? '')
     if (cat && CATEGORIES.includes(cat)) row.category = cat
+  }
+  if (kind === 'departments') {
+    const space = String(form.get('space') ?? 'general')
+    if (!(SPACES as readonly string[]).includes(space)) return { error: 'Choose a department type.' }
+    row.space = space
   }
   const { supabase, ws } = await getWorkspace(slug)
   const { error } = await supabase.from(kind).insert({ organisation_id: ws.organisation_id, ...row })

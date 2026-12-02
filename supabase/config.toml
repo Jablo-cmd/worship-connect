@@ -35,3 +35,9 @@ enable_signup = true
 enable_signup = true
 # Local/CI only: tests sign in with synthetic users. Production keeps confirmations ON.
 enable_confirmations = false
+
+# Authenticator-app (TOTP) second factor. Department members must use it (D-046); production needs the same switches on
+# in the Auth dashboard (Authentication > Sign In / Providers > Multi-Factor).
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true

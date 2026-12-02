@@ -12,6 +12,7 @@ const TABLES: { t: string; col: string; positive: boolean }[] = [
   { t: 'teams', col: 'organisation_id', positive: true }, { t: 'team_memberships', col: 'organisation_id', positive: true },
   { t: 'membership_role_assignments', col: 'organisation_id', positive: true }, { t: 'membership_status_events', col: 'organisation_id', positive: true },
   { t: 'invitations', col: 'organisation_id', positive: true }, { t: 'audit_events', col: 'organisation_id', positive: true },
+  { t: 'member_numbers', col: 'organisation_id', positive: true },
   { t: 'files', col: 'organisation_id', positive: false }, { t: 'membership_contacts', col: 'organisation_id', positive: false },
   { t: 'policy_acceptances', col: 'organisation_id', positive: false }, { t: 'locations', col: 'organisation_id', positive: false },
 ]

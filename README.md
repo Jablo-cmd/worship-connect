@@ -27,7 +27,7 @@ Worship Connect is a multi-tenant SaaS platform for churches to organise people,
 - [Delivery roadmap](docs/ROADMAP.md)
 - [Architecture decisions](docs/DECISIONS.md)
 
-### Database specification (proposed — not yet approved or implemented)
+### Database specification (Phase 1 implemented; later phases proposed)
 
 - [Database architecture](docs/DATABASE_ARCHITECTURE.md) — findings, principles, decisions, risks, requirement traceability
 - [Database schema](docs/DATABASE_SCHEMA.md) — table inventory, columns, constraints, indexes, timestamps and deletion policy
@@ -58,15 +58,29 @@ npm run check:matrix                       # permission seed must match docs/PER
 - Never edit an applied migration: add a new one. Permission/role seed changes: edit the matrix, run
   `python3 scripts/generate-permissions-seed.py`, and add a corrective migration for deployed databases.
 
+## App, members and departments
+
+```bash
+npm ci
+cp .env.example .env.local     # set NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY from `supabase status`
+npm run dev                    # http://localhost:3000
+```
+
+- **Oracle number** — every member gets a 5-digit number per church (D-044). It identifies the member to leaders; it is not a password.
+- **Departments** — after signing in, members see a tile for each department they belong to (Music, Finance, Operations ...). Departments and their type are created under *Structure*; people join through a team inside the department.
+- **MFA** — anyone in a department must verify an authenticator-app code (D-046). It is enforced by the database. Turn on TOTP in the Auth dashboard for any real project (local config: `supabase/config.toml`). Ordinary members sign in with email and password only.
+- **Tests** — the API suite needs the service-role key (the shared fixtures switch the MFA gate off for the two shared test churches; `department-mfa.test.ts` and `003_oracle_departments_mfa.test.sql` test the gate itself).
+
 ## Initial technology direction
 
 Next.js, TypeScript, Supabase Auth, PostgreSQL, Row Level Security, Supabase Realtime, Supabase Storage, Tailwind CSS, shadcn/ui and Vercel. These are proposed choices and must be validated for compatibility, limits and cost before production.
 
 ## Project status
 
-- **Stage:** Product definition and architecture
-- **Implementation:** Not yet started
-- **Specification:** Initial baseline; subject to validation
+- **Stage:** Phase 1 (identity, tenancy, administration) built; Phases 2–3 started. **Not production-ready** (see `docs/DATABASE_MIGRATION_PLAN.md` §10.5).
+- **Implemented:** database foundation and security suites; Next.js app with sign-in, workspaces, invitations, members, structure, roles, directory, teams, profile, personal dashboard, oracle numbers, department spaces with MFA for department members, and the song library core (metadata, rights, arrangements).
+- **Not yet built:** invitation e-mail delivery, notifications, lyrics/chord storage, services and assignments, rehearsals, communication, production, reports.
+- **Specification:** baseline plus the database specification; subject to validation
 
 Documentation describes intended behaviour; it does not mean functionality or security controls have already been implemented.
 

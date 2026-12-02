@@ -14,10 +14,11 @@ export default async function WorkspacesPage() {
         <form action={signOut}><button className="text-sm text-slate-600 underline">Sign out {user?.email}</button></form>
       </header>
       <ul className="space-y-2">
-        {(workspaces ?? []).map((w: { organisation_id: string; name: string; slug: string; my_status: string }) => (
+        {(workspaces ?? []).map((w: { organisation_id: string; name: string; slug: string; my_status: string; mfa_required: boolean; mfa_satisfied: boolean }) => (
           <li key={w.organisation_id} className="rounded-xl bg-white p-4 shadow">
             {w.my_status === 'active'
-              ? <Link href={`/w/${w.slug}`} className="font-medium text-indigo-700">{w.name}</Link>
+              ? <><Link href={`/w/${w.slug}`} className="font-medium text-indigo-700">{w.name}</Link>
+                  {w.mfa_required && !w.mfa_satisfied && <span className="ml-2 rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-800">2-step verification needed</span>}</>
               : <span className="text-slate-500">{w.name} (suspended)</span>}
           </li>
         ))}

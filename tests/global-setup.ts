@@ -1,5 +1,5 @@
 import type { TestProject } from 'vitest/node'
-import { login, rows } from './helpers/clients'
+import { login, rows, adminClient } from './helpers/clients'
 import type { World } from './helpers/world'
 
 /** Builds two churches and every membership state through the REAL API (real JWTs). Runs once per test run.
@@ -16,6 +16,14 @@ export default async function setup(project: TestProject) {
 
   const orgA = must(await U.alice.client.rpc('create_organisation', { p_name: 'Church A', p_slug: `wc-a-${runId}`, p_timezone: 'Africa/Johannesburg', p_country_code: 'ZA' }), 'orgA') as string
   const orgB = must(await U.judy.client.rpc('create_organisation', { p_name: 'Church B', p_slug: `wc-b-${runId}`, p_timezone: 'Europe/London', p_country_code: 'GB' }), 'orgB') as string
+
+  // The existing suites exercise permissions with ordinary password sessions, and several of their users sit on department
+  // teams. The MFA gate (M-051) would hide those churches from them, so it is switched off for these two churches only.
+  // The gate itself is tested in department-mfa.test.ts and 003_oracle_departments_mfa.test.sql on churches of their own.
+  const admin = adminClient()
+  if (!admin) throw new Error('SUPABASE_SERVICE_ROLE_KEY is required: the fixtures switch the department MFA gate off for the two shared test churches (see .env.example).')
+  for (const org of [orgA, orgB])
+    must(await admin.from('organisation_settings').update({ require_mfa_for_department_members: false }).eq('organisation_id', org).select('organisation_id'), 'mfa gate off')
 
   const roles = must(await U.alice.client.from('roles').select('id,system_key'), 'roles') as { id: string; system_key: string }[]
   const role = (k: string) => roles.find((r) => r.system_key === k)!.id
