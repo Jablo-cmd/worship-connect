@@ -11,9 +11,9 @@ export function SongFields({ v = {}, showStatus = true }: { v?: SongValues; show
       <label className="text-sm sm:col-span-2">Song title<input name="title" required maxLength={200} defaultValue={v.title ?? ''} className={input} /></label>
       <label className="text-sm">Other name (optional)<input name="subtitle" maxLength={200} defaultValue={v.subtitle ?? ''} className={input} /></label>
       <label className="text-sm">Who wrote or sings it?<input name="original_artist" maxLength={200} defaultValue={v.original_artist ?? ''} className={input} /></label>
-      <label className="text-sm">Key we sing it in<input name="default_key" placeholder="G, Bb, Am" maxLength={3} defaultValue={v.default_key ?? ''} className={input} /></label>
+      <label className="text-sm">Key we sing it in<input name="default_key" required placeholder="G, Bb, Am" maxLength={3} defaultValue={v.default_key ?? ''} className={input} /></label>
       <label className="text-sm">Speed (beats per minute)<input name="default_bpm" type="number" min={20} max={400} defaultValue={v.default_bpm ?? ''} className={input} /></label>
-      <label className="text-sm">Beat pattern, for example 4/4<input name="default_time_signature" placeholder="4/4" maxLength={5} defaultValue={v.default_time_signature ?? ''} className={input} /></label>
+      <label className="text-sm">Beat pattern, for example 4/4<input name="default_time_signature" required placeholder="4/4" maxLength={5} defaultValue={v.default_time_signature ?? ''} className={input} /></label>
       <label className="text-sm">Language<input name="language" maxLength={20} defaultValue={v.language ?? 'en'} className={input} /></label>
       <label className="text-sm">CCLI number (only if you have one)<input name="ccli_song_number" maxLength={30} defaultValue={v.ccli_song_number ?? ''} className={input} /></label>
       {showStatus && (

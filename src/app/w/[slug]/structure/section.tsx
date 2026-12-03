@@ -3,7 +3,7 @@ import { useKeepInput } from '@/lib/use-keep-input'
 import { useActionState, useEffect, useRef, useState, useTransition } from 'react'
 import { addNode, archiveNode, type Kind } from './actions'
 
-export type Item = { id: string; name: string; parentLabel?: string; category?: string | null; space?: string }
+export type Item = { id: string; name: string; parentLabel?: string; category?: string | null; space?: string; code?: string | null }
 export type SpaceOpt = { value: string; label: string }
 export type ParentOpt = { value: string; label: string; group: string }
 
@@ -16,6 +16,7 @@ function ItemRow({ slug, kind, item }: { slug: string; kind: Kind; item: Item })
     <li className="flex flex-wrap items-center justify-between gap-2 py-2">
       <div>
         <span className="font-medium">{item.name}</span>
+        {item.code && <span className="ml-2 rounded bg-emerald-50 px-2 py-0.5 font-mono text-xs text-emerald-800" title="Number prefix">{item.code}</span>}
         {item.space && <span className="ml-2 rounded bg-indigo-50 px-2 py-0.5 text-xs text-indigo-700">{item.space}</span>}
         {item.category && <span className="ml-2 rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{item.category}</span>}
         {item.parentLabel && <span className="ml-2 text-xs text-slate-500">in {item.parentLabel}</span>}
@@ -51,6 +52,10 @@ export function StructureSection({ slug, kind, title, noun, items, parents, cate
               <option value="">(none)</option>
               {groups.map((g) => <optgroup key={g} label={g}>{parents.filter((p) => p.group === g).map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}</optgroup>)}
             </select></label>
+        )}
+        {spaces && (
+          <label className="text-sm">Letters for member numbers
+            <input name="code" maxLength={3} placeholder="Auto" title="1 to 3 letters, for example US for Ushers" className={`mt-1 block w-24 uppercase ${input}`} /></label>
         )}
         {spaces && (
           <label className="text-sm">Type

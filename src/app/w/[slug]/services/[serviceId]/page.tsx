@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { getMyMembership, getWorkspace } from '@/lib/workspace'
+import { getDisplayNumbers, getMyMembership, getWorkspace } from '@/lib/workspace'
 import { fmtWhen, toLocalInput } from '@/lib/tz'
 import { loadWorking, statusBadge, totalMinutes, type Access, type Plan, type RevisionRow, type ServiceRow } from '@/lib/services'
 import { PlanView } from '../plan-view'
@@ -41,6 +41,10 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
     const revisions = (revData ?? []) as RevisionRow[]
     const w = await loadWorking(supabase, org, serviceId)
     const roster = await loadRoster(supabase, org, serviceId)
+    const [musRes, numbers] = await Promise.all([supabase.from('service_song_musicians').select('id,service_song_id,membership_id,position_id').eq('service_id', serviceId), getDisplayNumbers(supabase, org)])
+    const posNames = new Map(roster.positions.map((p) => [p.id, p.name]))
+    const musicOf = (songId: string) => ((musRes.data ?? []) as { id: string; service_song_id: string; membership_id: string; position_id: string }[]).filter((m) => m.service_song_id === songId)
+      .map((m) => ({ id: m.id, membership_id: m.membership_id, position_id: m.position_id, name: roster.people.find((p) => p.id === m.membership_id)?.display_name ?? 'Member', number: numbers.get(m.membership_id)?.display_number, instrument: posNames.get(m.position_id) ?? 'Instrument' }))
     const lyricRows = ((await supabase.rpc('service_lyrics', { p_service: serviceId })).data ?? []) as LyricRow[]
     const linkedReh = ((await supabase.from('rehearsals').select('id,title,starts_at,timezone,status').eq('service_id', serviceId).order('starts_at')).data ?? []) as { id: string; title: string; starts_at: string; timezone: string; status: string }[]
     const songByItem = new Map(w.songs.map((s) => [s.programme_item_id, s]))
@@ -72,7 +76,8 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
               const song = songByItem.get(it.id)
               return <ItemEditor key={it.id} slug={slug} id={serviceId} item={it} song={song} sections={song ? w.sections.filter((s) => s.service_song_id === song.id) : []}
                 songTitle={song ? libTitle.get(song.song_id) : undefined} leaderName={it.leader_membership_id ? names.get(it.leader_membership_id) : undefined}
-                people={w.people} canEdit={canEdit} index={i} count={w.items.length} />
+                people={w.people} canEdit={canEdit} index={i} count={w.items.length}
+                musicians={song ? musicOf(song.id) : []} positions={roster.positions.filter((p) => !p.archived_at).map((p) => ({ id: p.id, name: p.name }))} />
             })}
           </ol>
         </section>

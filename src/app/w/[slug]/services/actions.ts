@@ -156,3 +156,21 @@ export async function deleteService(slug: string, id: string): Promise<Result> {
   touch(slug)
   redirect(`/w/${slug}/services`)
 }
+
+/** Who plays or sings this song in this service, and on which instrument or voice. */
+export async function addSongMusician(slug: string, id: string, serviceSongId: string, membershipId: string, positionId: string): Promise<Result> {
+  if (!membershipId) return { error: 'Choose the person.' }
+  if (!positionId) return { error: 'Choose the instrument or voice.' }
+  const { supabase, ws } = await getWorkspace(slug)
+  const { error } = await supabase.from('service_song_musicians').insert({ organisation_id: ws.organisation_id, service_id: id, service_song_id: serviceSongId, membership_id: membershipId, position_id: positionId })
+  if (error) return { error: error.code === '23505' ? 'That person is already listed for this instrument.' : serviceError(error) }
+  touch(slug, id); return { ok: true }
+}
+
+export async function removeSongMusician(slug: string, id: string, rowId: string): Promise<Result> {
+  const { supabase } = await getWorkspace(slug)
+  const { data, error } = await supabase.from('service_song_musicians').delete().eq('id', rowId).select('id')
+  if (error) return { error: serviceError(error) }
+  if (!data?.length) return { error: 'You do not have permission to do that.' }
+  touch(slug, id); return { ok: true }
+}

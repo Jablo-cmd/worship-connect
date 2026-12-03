@@ -13,7 +13,7 @@ Support / sender address: `info@aurisnexus.co.za`.
 Never put the service-role key in Vercel for this app. It is for test fixtures only.
 
 ## Database
-Apply `supabase/migrations/*` in filename order (production has them all through `20261203100060`). Check `list_migrations` before and after.
+Apply `supabase/migrations/*` in filename order (production has them all through `20261204100061`). Check `list_migrations` before and after.
 
 ## The first platform administrator
 Nobody can add churches until someone is a platform administrator. After that person has signed up, run once in the Supabase SQL editor: `select public.grant_platform_admin('<their auth.users id>', 'superadmin');` (find the id under Authentication → Users). They then see "Add a church" after signing in.

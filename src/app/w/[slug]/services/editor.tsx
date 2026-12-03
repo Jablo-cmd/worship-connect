@@ -4,13 +4,43 @@ import { useKeepInput } from '@/lib/use-keep-input'
 import { ITEM_LABEL, ITEM_TYPES, SECTION_LABEL, minutes, type EditItem, type EditSection, type EditSong } from '@/lib/services'
 import {
   addItem, addSong, cancelService, completeService, deleteService, moveItem, publish, removeItem, removeSection, restoreService,
-  updateItem, updateSection, updateService, updateSongDetails,
+  updateItem, updateSection, updateService, updateSongDetails, addSongMusician, removeSongMusician,
 } from './actions'
 
 const input = 'mt-1 block w-full rounded border border-slate-300 px-3 py-2 text-sm'
 const btn = 'rounded bg-indigo-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-60'
 const ghost = 'rounded border border-slate-300 px-2 py-1 text-xs hover:bg-slate-50 disabled:opacity-50'
 type Person = { id: string; display_name: string }
+export type SongMusician = { id: string; membership_id: string; position_id: string; name: string; number?: string; instrument: string }
+
+/** Who plays this song and on what. Shown on the song's card so it is never hidden inside a menu. */
+function Musicians({ slug, id, songId, rows, people, positions, canEdit }: { slug: string; id: string; songId: string; rows: SongMusician[]; people: Person[]; positions: { id: string; name: string }[]; canEdit: boolean }) {
+  const [pending, start] = useTransition(); const [err, setErr] = useState<string | null>(null)
+  const [who, setWho] = useState(''); const [what, setWhat] = useState('')
+  return (
+    <div className="mt-2 rounded-lg bg-slate-50 p-2 text-sm">
+      <p className="font-medium text-slate-700">Musicians for this song</p>
+      <ul className="mt-1 flex flex-wrap gap-2">
+        {rows.map((m) => (
+          <li key={m.id} className="flex items-center gap-1 rounded-full bg-white px-3 py-1 shadow-sm">
+            <span><strong>{m.name}</strong>{m.number && <span className="ml-1 font-mono text-xs text-slate-500">{m.number}</span>} · {m.instrument}</span>
+            {canEdit && <button aria-label={`Remove ${m.name} (${m.instrument})`} disabled={pending} className="ml-1 font-bold text-slate-500" onClick={() => start(async () => setErr((await removeSongMusician(slug, id, m.id)).error ?? null))}>×</button>}
+          </li>
+        ))}
+        {!rows.length && <li className="text-slate-500">No one chosen yet.</li>}
+      </ul>
+      {canEdit && (
+        <div className="mt-2 flex flex-wrap items-end gap-2">
+          <label className="text-xs">Who<select aria-label="Person" value={who} onChange={(e) => setWho(e.target.value)} className="mt-1 block rounded border border-slate-300 px-2 py-1.5 text-sm"><option value="">Choose a person…</option>{people.map((p) => <option key={p.id} value={p.id}>{p.display_name}</option>)}</select></label>
+          <label className="text-xs">Plays or sings<select aria-label="Instrument or voice" value={what} onChange={(e) => setWhat(e.target.value)} className="mt-1 block rounded border border-slate-300 px-2 py-1.5 text-sm"><option value="">Choose an instrument…</option>{positions.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+          <button disabled={pending || !who || !what} className={btn} onClick={() => start(async () => { const r = await addSongMusician(slug, id, songId, who, what); setErr(r.error ?? null); if (!r.error) { setWho(''); setWhat('') } })}>Add musician</button>
+        </div>
+      )}
+      {positions.length === 0 && canEdit && <p className="mt-1 text-xs text-amber-800">No instruments have been set up yet. Add them under “Positions” on the Services page (for example Piano, Drums, Lead vocal).</p>}
+      {err && <p role="alert" className="text-xs text-red-700">{err}</p>}
+    </div>
+  )
+}
 
 function Msg({ state }: { state?: { error?: string; ok?: boolean } }) {
   return (<>{state?.error && <p role="alert" className="text-sm text-red-700">{state.error}</p>}{state?.ok && <p role="status" className="text-sm text-green-700">Saved.</p>}</>)
@@ -83,8 +113,8 @@ function SectionRow({ slug, id, s, locked }: { slug: string; id: string; s: Edit
   )
 }
 
-export function ItemEditor({ slug, id, item, song, sections, songTitle, leaderName, people, canEdit, index, count }:
-  { slug: string; id: string; item: EditItem; song?: EditSong; sections: EditSection[]; songTitle?: string; leaderName?: string; people: Person[]; canEdit: boolean; index: number; count: number }) {
+export function ItemEditor({ slug, id, item, song, sections, songTitle, leaderName, people, canEdit, index, count, musicians = [], positions = [] }:
+  { slug: string; id: string; item: EditItem; song?: EditSong; sections: EditSection[]; songTitle?: string; leaderName?: string; people: Person[]; canEdit: boolean; index: number; count: number; musicians?: SongMusician[]; positions?: { id: string; name: string }[] }) {
   const [pending, start] = useTransition(); const [err, setErr] = useState<string | null>(null)
   const [itemState, itemAction] = useActionState(updateItem.bind(null, slug, id, item.id), undefined)
   const [songState, songAction] = useActionState(updateSongDetails.bind(null, slug, id, song?.id ?? ''), undefined)
@@ -111,6 +141,7 @@ export function ItemEditor({ slug, id, item, song, sections, songTitle, leaderNa
       </div>
       {err && <p role="alert" className="text-sm text-red-700">{err}</p>}
       {item.instructions && <p className="mt-1 text-sm text-slate-700">{item.instructions}</p>}
+      {song && <Musicians slug={slug} id={id} songId={song.id} rows={musicians} people={people} positions={positions} canEdit={canEdit} />}
       <details className="mt-1">
         <summary className="cursor-pointer text-sm text-indigo-700">{canEdit ? 'Change key, leader or notes' : 'Details'}</summary>
         <div className="mt-2 space-y-3">

@@ -1,4 +1,4 @@
-import { getWorkspace } from '@/lib/workspace'
+import { getDisplayNumbers, getWorkspace } from '@/lib/workspace'
 import { MemberRow, type Assignment, type Member } from './member-row'
 import { loadScopes } from '@/lib/scopes'
 import type { PickRole } from '@/components/role-scope-picker'
@@ -14,7 +14,7 @@ export default async function MembersPage({ params, searchParams }: { params: Pr
   const org = ws.organisation_id
   const [{ data: { user } }, numbers, members, assigns, roles, scopes] = await Promise.all([
     supabase.auth.getUser(),
-    supabase.from('member_numbers').select('membership_id,oracle_number').eq('organisation_id', org),
+    getDisplayNumbers(supabase, org),
     supabase.from('memberships').select('id,display_name,status,user_id').eq('organisation_id', org).order('display_name'),
     supabase.from('membership_role_assignments').select('id,membership_id,role_id,scope_type,campus_id,ministry_id,department_id,team_id,expires_at').eq('organisation_id', org).is('revoked_at', null),
     supabase.from('roles').select('id,name,assignable_scopes').or(`organisation_id.is.null,organisation_id.eq.${org}`).is('archived_at', null).order('name'),
@@ -32,16 +32,16 @@ export default async function MembersPage({ params, searchParams }: { params: Pr
   }
   // Offer every role; the picker narrows scopes by role and the database decides who may grant which (privilege ceiling).
   const pickRoles: PickRole[] = roleList.map((r) => ({ id: r.id, name: r.name, assignable_scopes: r.assignable_scopes }))
-  const oracleOf = new Map(((numbers.data ?? []) as { membership_id: string; oracle_number: string }[]).map((n) => [n.membership_id, n.oracle_number]))
+  const oracleOf = new Map([...numbers].map(([k, v]) => [k, v.display_number]))
   const needle = q.trim().toLowerCase()
-  const list: Member[] = ((members.data ?? []) as MemberRec[]).filter((m) => !needle || m.display_name.toLowerCase().includes(needle) || oracleOf.get(m.id) === needle.replace(/^#/, '')).map((m) => ({
+  const list: Member[] = ((members.data ?? []) as MemberRec[]).filter((m) => !needle || m.display_name.toLowerCase().includes(needle) || (oracleOf.get(m.id) ?? '').toLowerCase() === needle.replace(/^#/, '')).map((m) => ({
     id: m.id, oracle: oracleOf.get(m.id), display_name: m.display_name, status: m.status, isMe: m.user_id === user?.id, assignments: byMember.get(m.id) ?? [],
   }))
   return (
     <section className="space-y-3">
       <h1 className="text-xl font-semibold">Members ({list.length})</h1>
       <form role="search" className="flex items-end gap-2">
-        <label className="text-sm">Search by name or oracle number
+        <label className="text-sm">Search by name or member number
           <input name="q" defaultValue={q} className="mt-1 block rounded border border-slate-300 px-3 py-1.5 text-sm" /></label>
         <button className="rounded bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white">Search</button>
       </form>

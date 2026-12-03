@@ -1,6 +1,6 @@
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { getMyMembership, getWorkspace } from '@/lib/workspace'
+import { getDisplayNumbers, getMyMembership, getWorkspace } from '@/lib/workspace'
 import { meetingLabel, ROLE_LABEL, type Access } from '@/lib/cells'
 import { AddMemberForm, EditCellForm, ReportForm, RosterRow, type CellInfo } from './cell-forms'
 
@@ -19,14 +19,14 @@ export default async function CellPage({ params }: { params: Promise<{ slug: str
     supabase.rpc('my_cell_access', { p_org: org }),
     getMyMembership(supabase, org),
     supabase.from('memberships').select('id,display_name').eq('organisation_id', org).eq('status', 'active').order('display_name'),
-    supabase.from('member_numbers').select('membership_id,oracle_number').eq('organisation_id', org),
+    getDisplayNumbers(supabase, org),
   ])
   const cell = cellRes.data as Cell | null
   if (!cell) notFound()
   const access = (accRes.data as Access[] | null)?.[0] ?? { can_view: false, can_manage: false, my_cell_id: null }
   const roster = (rosterRes.data ?? []) as Row[]
   const names = new Map(((peopleRes.data ?? []) as { id: string; display_name: string }[]).map((p) => [p.id, p.display_name]))
-  const oracle = new Map(((numbersRes.data ?? []) as { membership_id: string; oracle_number: string }[]).map((n) => [n.membership_id, n.oracle_number]))
+  const oracle = new Map([...numbersRes].map(([k, v]) => [k, v.display_number]))
   const myRow = roster.find((r) => r.membership_id === me?.id)
   const canLead = access.can_manage || (!!myRow && (myRow.role === 'leader' || myRow.role === 'assistant'))
   const inCell = new Set(roster.map((r) => r.membership_id))

@@ -34,6 +34,8 @@ export async function addNode(slug: string, kind: Kind, _prev: StructResult | un
     const space = String(form.get('space') ?? 'general')
     if (!(SPACES as readonly string[]).includes(space)) return { error: 'Choose a department type.' }
     row.space = space
+    const code = String(form.get('code') ?? '').trim().toUpperCase()
+    if (code) { if (!/^[A-Z]{1,3}$/.test(code)) return { error: 'The letters for member numbers must be 1 to 3 letters, for example US.' }; row.code = code }
   }
   const { supabase, ws } = await getWorkspace(slug)
   const { error } = await supabase.from(kind).insert({ organisation_id: ws.organisation_id, ...row })

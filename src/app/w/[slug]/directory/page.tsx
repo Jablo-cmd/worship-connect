@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { getWorkspace } from '@/lib/workspace'
+import { getDisplayNumbers, getWorkspace } from '@/lib/workspace'
 
 type Mem = { id: string; display_name: string }
 type Contact = { membership_id: string; phone: string | null; contact_email: string | null }
@@ -18,7 +18,7 @@ export default async function DirectoryPage({ params, searchParams }: { params: 
     supabase.from('roles').select('id,name').or(`organisation_id.is.null,organisation_id.eq.${org}`).eq('show_in_directory', true),
     supabase.from('membership_role_assignments').select('membership_id,role_id,expires_at').eq('organisation_id', org).is('revoked_at', null),
     supabase.from('membership_contacts').select('membership_id,phone,contact_email').eq('organisation_id', org),
-    supabase.from('member_numbers').select('membership_id,oracle_number').eq('organisation_id', org),   // the database returns only the numbers this viewer may see
+    getDisplayNumbers(supabase, org),   // the database returns only the numbers this viewer may see
   ])
   const teamName = new Map(((teams.data ?? []) as { id: string; name: string }[]).map((t) => [t.id, t.name]))
   const roleName = new Map(((roles.data ?? []) as { id: string; name: string }[]).map((r) => [r.id, r.name]))
@@ -32,15 +32,15 @@ export default async function DirectoryPage({ params, searchParams }: { params: 
     rolesOf.set(a.membership_id, (rolesOf.get(a.membership_id) ?? new Set()).add(n))
   }
   const contactOf = new Map(((contacts.data ?? []) as Contact[]).map((c) => [c.membership_id, c]))
-  const oracleOf = new Map(((numbers.data ?? []) as { membership_id: string; oracle_number: string }[]).map((n) => [n.membership_id, n.oracle_number]))
+  const oracleOf = new Map([...numbers].map(([k, v]) => [k, v.display_number]))
   const needle = q.trim().toLowerCase()
-  const list = ((members.data ?? []) as Mem[]).filter((m) => (!needle || m.display_name.toLowerCase().includes(needle) || oracleOf.get(m.id) === needle.replace(/^#/, '')) && (!team || onTeam.has(m.id)))
+  const list = ((members.data ?? []) as Mem[]).filter((m) => (!needle || m.display_name.toLowerCase().includes(needle) || (oracleOf.get(m.id) ?? '').toLowerCase() === needle.replace(/^#/, '')) && (!team || onTeam.has(m.id)))
   const showTeams = (tms.data ?? []).length > 0 || !(teams.data ?? []).length
   return (
     <section className="space-y-4">
       <h1 className="text-xl font-semibold">Directory</h1>
       <form className="flex flex-wrap items-end gap-2" role="search">
-        <label className="text-sm">Search by name or oracle number
+        <label className="text-sm">Search by name or member number
           <input name="q" defaultValue={q} className="mt-1 block rounded border border-slate-300 px-3 py-1.5 text-sm" /></label>
         {showTeams && (
           <label className="text-sm">Team
@@ -58,7 +58,7 @@ export default async function DirectoryPage({ params, searchParams }: { params: 
           const c = contactOf.get(m.id)
           return (
             <li key={m.id} className="space-y-1 rounded-xl bg-white p-4 shadow">
-              <p className="font-medium">{m.display_name}{oracleOf.get(m.id) && <span className="ml-2 rounded bg-slate-100 px-2 py-0.5 font-mono text-xs font-normal text-slate-700" title="Oracle number">#{oracleOf.get(m.id)}</span>}</p>
+              <p className="font-medium">{m.display_name}{oracleOf.get(m.id) && <span className="ml-2 rounded bg-slate-100 px-2 py-0.5 font-mono text-xs font-normal text-slate-700" title="Member number">{oracleOf.get(m.id)}</span>}</p>
               <div className="flex flex-wrap gap-2 text-xs">
                 {[...(rolesOf.get(m.id) ?? [])].map((r) => <span key={r} className="rounded-full bg-indigo-50 px-2 py-0.5 text-indigo-800">{r}</span>)}
                 {(teamsOf.get(m.id) ?? []).map((t) => <span key={t} className="rounded-full bg-slate-100 px-2 py-0.5 text-slate-700">{t}</span>)}

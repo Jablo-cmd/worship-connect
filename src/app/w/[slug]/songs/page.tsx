@@ -3,7 +3,7 @@ import { getWorkspace } from '@/lib/workspace'
 import { NewSongForm } from './new-song-form'
 import { MusicTabs } from '@/components/music-tabs'
 
-type Song = { id: string; title: string; subtitle: string | null; original_artist: string | null; default_key: string | null; default_bpm: number | null; status: string }
+type Song = { id: string; title: string; subtitle: string | null; original_artist: string | null; default_key: string | null; default_bpm: number | null; default_time_signature: string | null; status: string }
 
 export default async function SongsPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ q?: string; tag?: string; status?: string }> }) {
   const { slug } = await params
@@ -11,7 +11,7 @@ export default async function SongsPage({ params, searchParams }: { params: Prom
   const { supabase, ws } = await getWorkspace(slug)
   const org = ws.organisation_id
   const safeQ = q.replace(/[,()%*\\_]/g, ' ').trim()          // keep user text out of the filter grammar
-  let query = supabase.from('songs').select('id,title,subtitle,original_artist,default_key,default_bpm,status').eq('organisation_id', org).order('title').limit(300)
+  let query = supabase.from('songs').select('id,title,subtitle,original_artist,default_key,default_bpm,default_time_signature,status').eq('organisation_id', org).order('title').limit(300)
   query = status === 'archived' || status === 'draft' || status === 'active' ? query.eq('status', status) : query.neq('status', 'archived')
   if (safeQ) query = query.or(`title.ilike.%${safeQ}%,original_artist.ilike.%${safeQ}%,subtitle.ilike.%${safeQ}%`)
   if (tag) {
@@ -29,6 +29,11 @@ export default async function SongsPage({ params, searchParams }: { params: Prom
   for (const r of (songTags.data ?? []) as { song_id: string; tag_id: string }[]) tagsOf.set(r.song_id, [...(tagsOf.get(r.song_id) ?? []), tagName.get(r.tag_id) ?? ''])
   const unknownRights = new Set(((rights.data ?? []) as { song_id: string; rights_basis: string }[]).filter((r) => r.rights_basis === 'unknown').map((r) => r.song_id))
   const list = (songs.data ?? []) as Song[]
+  const arrs = list.length ? ((await supabase.from('song_arrangements').select('id,song_id').in('song_id', list.map((x) => x.id))).data ?? []) as { id: string; song_id: string }[] : []
+  const secs = arrs.length ? ((await supabase.from('arrangement_sections').select('id,arrangement_id').in('arrangement_id', arrs.map((a) => a.id))).data ?? []) as { id: string; arrangement_id: string }[] : []
+  const lyr = secs.length ? ((await supabase.from('arrangement_section_lyrics').select('section_id').in('section_id', secs.map((x) => x.id))).data ?? []) as { section_id: string }[] : []
+  const secArr = new Map(secs.map((x) => [x.id, x.arrangement_id])), arrSong = new Map(arrs.map((a) => [a.id, a.song_id]))
+  const withWords = new Set(lyr.map((l) => arrSong.get(secArr.get(l.section_id) ?? '') ?? ''))
   const sel = 'mt-1 block rounded border border-slate-300 px-3 py-1.5 text-sm'
   return (
     <section className="space-y-4">
@@ -52,11 +57,14 @@ export default async function SongsPage({ params, searchParams }: { params: Prom
             <Link href={`/w/${slug}/songs/${s.id}`} className="block rounded-xl bg-white p-4 shadow hover:bg-slate-50">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span><span className="font-medium text-indigo-700">{s.title}</span>{s.subtitle && <span className="ml-2 text-sm text-slate-500">{s.subtitle}</span>}</span>
-                <span className="text-xs text-slate-500">{[s.default_key, s.default_bpm && `${s.default_bpm} BPM`].filter(Boolean).join(' · ')}</span>
+                <span className="text-xs text-slate-500">{[s.default_key, s.default_time_signature, s.default_bpm && `${s.default_bpm} beats/min`].filter(Boolean).join(' · ')}</span>
               </div>
               <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
                 {s.original_artist && <span className="text-slate-600">{s.original_artist}</span>}
                 {s.status !== 'active' && <span className="rounded bg-amber-100 px-2 py-0.5 text-amber-800">{s.status === 'draft' ? 'unfinished' : 'put away'}</span>}
+                {!s.default_key && <span className="rounded bg-red-100 px-2 py-0.5 text-red-800">key missing</span>}
+                {!s.default_time_signature && <span className="rounded bg-red-100 px-2 py-0.5 text-red-800">beat pattern missing</span>}
+                {!withWords.has(s.id) && <span className="rounded bg-red-100 px-2 py-0.5 text-red-800">words missing</span>}
                 {unknownRights.has(s.id) && <span className="rounded bg-slate-100 px-2 py-0.5 text-slate-600">copyright not filled in</span>}
                 {(tagsOf.get(s.id) ?? []).map((t) => <span key={t} className="rounded-full bg-indigo-50 px-2 py-0.5 text-indigo-800">{t}</span>)}
               </div>
