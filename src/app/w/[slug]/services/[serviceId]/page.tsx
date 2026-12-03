@@ -65,7 +65,7 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
         {!canEdit && !access.can_edit && <p className="text-sm text-slate-600">You can read this working copy. Only people who may edit services can change it.</p>}
 
         <section aria-labelledby="h-set" className="space-y-2">
-          <h2 id="h-set" className="font-semibold">Programme and setlist ({w.items.length})</h2>
+          <h2 id="h-set" className="font-semibold">Order of the service ({w.items.length})</h2>
           {!w.items.length && <p className="rounded-xl bg-white p-4 text-sm text-slate-600 shadow">Nothing in the programme yet.</p>}
           <ol className="space-y-2">
             {w.items.map((it, i) => {

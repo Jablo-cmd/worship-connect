@@ -3,6 +3,7 @@ import { getWorkspace } from '@/lib/workspace'
 import { fmtWhen } from '@/lib/tz'
 import { statusBadge, type Access, type RevisionRow, type ServiceRow } from '@/lib/services'
 import { NewServiceForm } from './new-service-form'
+import { MusicTabs } from '@/components/music-tabs'
 
 /** Services. Planners (services.view_drafts) see the working copies with their status; everyone else sees what has been published. */
 export default async function ServicesPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -48,11 +49,12 @@ export default async function ServicesPage({ params }: { params: Promise<{ slug:
 
   return (
     <div className="space-y-4">
+      <MusicTabs slug={slug} here="services" />
       <h1 className="text-xl font-semibold">Services</h1>
       {access.can_create && <NewServiceForm slug={slug} recent={recent} />}
       <section aria-labelledby="h-up" className="space-y-2">
-        <h2 id="h-up" className="font-semibold">Upcoming</h2>
-        {upcoming.length ? list(upcoming) : <p className="rounded-xl bg-white p-4 text-sm text-slate-600 shadow">{access.can_view_drafts ? 'No upcoming services. Plan one above.' : 'No services have been published yet.'}</p>}
+        <h2 id="h-up" className="font-semibold">Coming up</h2>
+        {upcoming.length ? list(upcoming) : <p className="rounded-xl bg-white p-4 text-sm text-slate-600 shadow">{access.can_view_drafts ? 'No services planned yet. Press “Plan a new service” above.' : 'No services have been published yet.'}</p>}
       </section>
       {past.length > 0 && (
         <section aria-labelledby="h-past" className="space-y-2">

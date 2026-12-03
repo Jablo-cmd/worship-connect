@@ -16,20 +16,20 @@ export function NewServiceForm({ slug, recent }: { slug: string; recent: { id: s
       <summary className="cursor-pointer font-semibold">Plan a new service</summary>
       <form onSubmit={onSubmit} className="mt-3 space-y-3">
         <div className="grid gap-3 sm:grid-cols-3">
-          <label className="text-sm sm:col-span-3">Title<input name="title" required maxLength={200} className={input} placeholder="e.g. Sunday Service" /></label>
-          <label className="text-sm">Starts (church time)<input name="starts_local" type="datetime-local" required className={input} /></label>
-          <label className="text-sm">Length (hours)<input name="duration_hours" type="number" step="0.25" min="0.25" max="12" defaultValue="2" className={input} /></label>
+          <label className="text-sm sm:col-span-3">Name of the service<input name="title" required maxLength={200} className={input} placeholder="e.g. Sunday Service" /></label>
+          <label className="text-sm">Date and time it starts<input name="starts_local" type="datetime-local" required className={input} /></label>
+          <label className="text-sm">How long (hours)<input name="duration_hours" type="number" step="0.25" min="0.25" max="12" defaultValue="2" className={input} /></label>
         </div>
         {recent.length > 0 && (
-          <label className="block text-sm">Start from an earlier service
+          <label className="block text-sm">Copy an earlier service to save time
             <select name="copy_from" defaultValue="" className={input}>
-              <option value="">(a blank plan)</option>
+              <option value="">No, start empty</option>
               {recent.map((r) => <option key={r.id} value={r.id}>{r.title} · {r.when}</option>)}
             </select></label>
         )}
-        <label className="block text-sm">Description (optional)<textarea name="description" maxLength={2000} rows={2} className={input} /></label>
+        <label className="block text-sm">Notes (optional)<textarea name="description" maxLength={2000} rows={2} className={input} /></label>
         {state?.error && <p role="alert" className="text-sm text-red-700">{state.error}</p>}
-        <button disabled={pending} className="rounded bg-indigo-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-60">Create draft</button>
+        <button disabled={pending} className="rounded bg-indigo-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-60">Start planning</button>
       </form>
     </details>
   )

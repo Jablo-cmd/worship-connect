@@ -1,3 +1,4 @@
+import { MusicTabs } from '@/components/music-tabs'
 import Link from 'next/link'
 import { getMyMembership, getWorkspace } from '@/lib/workspace'
 import { fmtTime, fmtWhen } from '@/lib/tz'
@@ -26,7 +27,8 @@ export default async function SchedulePage({ params }: { params: Promise<{ slug:
   const waiting = rows.filter((r) => r.response_status === 'pending' && r.service_status === 'published')
   return (
     <div className="space-y-5">
-      <h1 className="text-xl font-semibold">My schedule</h1>
+      <MusicTabs slug={slug} here="schedule" />
+      <h1 className="text-xl font-semibold">When I serve</h1>
       {waiting.length > 0 && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm"><strong>{waiting.length}</strong> {waiting.length === 1 ? 'request is' : 'requests are'} waiting for your reply. Until you answer, your leader does not count you as confirmed.</p>}
       <section aria-labelledby="h-mine" className="space-y-2">
         <h2 id="h-mine" className="font-semibold">Where I am serving</h2>
