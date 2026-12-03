@@ -9,7 +9,7 @@ export function AddMember({ slug, teamId, candidates }: { slug: string; teamId: 
   const [pending, start] = useTransition()
   const [pick, setPick] = useState('')
   const [error, setError] = useState<string | null>(null)
-  if (!candidates.length) return <p className="text-sm text-slate-500">Everyone in the workspace is already on this team.</p>
+  if (!candidates.length) return <p className="text-sm text-slate-500">Everyone in the church is already on this team.</p>
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-end gap-2">

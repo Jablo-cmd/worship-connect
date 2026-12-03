@@ -26,7 +26,7 @@ export function MemberRow({ slug, member, roles, scopes }: { slug: string; membe
             {member.status === 'active' && <button className={btn} disabled={pending} onClick={() => run(() => setStatus(slug, member.id, 'suspended'))}>Suspend</button>}
             {member.status === 'suspended' && <button className={btn} disabled={pending} onClick={() => run(() => setStatus(slug, member.id, 'active'))}>Reactivate</button>}
             {member.status !== 'removed' && <button className={btn} disabled={pending}
-              onClick={() => { if (confirm(`Remove ${member.display_name} from this workspace?`)) run(() => setStatus(slug, member.id, 'removed')) }}>Remove</button>}
+              onClick={() => { if (confirm(`Remove ${member.display_name} from this church?`)) run(() => setStatus(slug, member.id, 'removed')) }}>Remove</button>}
           </div>
         )}
       </div>

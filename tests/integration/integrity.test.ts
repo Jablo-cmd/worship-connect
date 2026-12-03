@@ -1,6 +1,6 @@
 // INT-*, DEF-*, audit: schema constraints, triggers, RPC hardening and the append-only audit log.
 import { describe, it, expect, inject } from 'vitest'
-import { login, rows, denied, errText } from '../helpers/clients'
+import { login, rows, denied, errText, createChurch } from '../helpers/clients'
 
 const w = inject('world')
 
@@ -8,7 +8,7 @@ describe('INT: organisation creation and immutability', () => {
   it('invalid time zones are rejected (abbreviations, POSIX strings, Etc/ and odd names) (CAT-20)', async () => {
     const alice = await login('alice')
     for (const tz of ['EST', 'UTC+3', 'Factory', 'Etc/GMT+5', 'posix/Europe/London', '', 'Not/AZone']) {
-      const r = await alice.client.rpc('create_organisation', { p_name: 'Bad TZ', p_slug: `bad-tz-${w.runId}`, p_timezone: tz })
+      const r = await createChurch('alice', 'Bad TZ', `bad-tz-${w.runId}`, tz)
       expect(r.error, `tz=${tz}`).not.toBeNull()
     }
     expect(rows(await alice.client.from('organisations').select('id').ilike('slug', 'bad-tz-%'))).toBe(0)     // nothing half-created (S-6)
@@ -16,7 +16,7 @@ describe('INT: organisation creation and immutability', () => {
   it('invalid or duplicate slugs are rejected and leave no orphan rows', async () => {
     const alice = await login('alice')
     for (const slug of ['Bad Slug!', 'a', '-abc', 'abc-', 'x'.repeat(60), `wc-a-${w.runId}`])
-      expect((await alice.client.rpc('create_organisation', { p_name: 'X', p_slug: slug, p_timezone: 'UTC' })).error, slug).not.toBeNull()
+      expect((await createChurch('alice', 'X', slug, 'UTC')).error, slug).not.toBeNull()
     expect(rows(await alice.client.from('organisations').select('id'))).toBeGreaterThanOrEqual(1)
   })
   it('slug, status and creator are not client-editable (column grants + trigger)', async () => {
@@ -26,7 +26,7 @@ describe('INT: organisation creation and immutability', () => {
   })
   it('an unverified-e-mail or anonymous caller cannot create organisations', async () => {
     const { anon } = await import('../helpers/clients')
-    expect((await anon().rpc('create_organisation', { p_name: 'x', p_slug: 'x-anon-slug', p_timezone: 'UTC' })).error).not.toBeNull()
+    expect((await anon().rpc('platform_create_church', { p_name: 'x', p_slug: 'x-anon-slug', p_timezone: 'UTC', p_owner_email: 'x@example.com' })).error).not.toBeNull()
   })
 })
 

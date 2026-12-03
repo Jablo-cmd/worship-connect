@@ -102,7 +102,7 @@ describe('ISO: anonymous and API surface', () => {
   })
   it('anon cannot call RPCs', async () => {
     const a = anon()
-    for (const [fn, args] of [['create_organisation', { p_name: 'x', p_slug: 'x-slug', p_timezone: 'UTC' }], ['accept_invitation', { p_token: 'x' }], ['my_workspaces', {}]] as const)
+    for (const [fn, args] of [['platform_create_church', { p_name: 'x', p_slug: 'x-slug', p_timezone: 'UTC', p_owner_email: 'x@example.com' }], ['accept_invitation', { p_token: 'x' }], ['my_workspaces', {}]] as const)
       expect((await a.rpc(fn, args as any)).error, fn).not.toBeNull()
   })
   it('private and platform schemas are not reachable through the API', async () => {

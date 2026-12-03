@@ -19,7 +19,10 @@ from (values
   ('priya',   'aaaaaaaa-0000-4000-8000-000000000014'::uuid), ('quentin','aaaaaaaa-0000-4000-8000-000000000015'::uuid),
   ('rosa',    'aaaaaaaa-0000-4000-8000-000000000016'::uuid), ('sam',    'aaaaaaaa-0000-4000-8000-000000000017'::uuid),
   ('tariq',   'aaaaaaaa-0000-4000-8000-000000000018'::uuid), ('uma',    'aaaaaaaa-0000-4000-8000-000000000019'::uuid),
-  ('vince',   'aaaaaaaa-0000-4000-8000-000000000020'::uuid), ('wendy',  'aaaaaaaa-0000-4000-8000-000000000021'::uuid)
+  ('vince',   'aaaaaaaa-0000-4000-8000-000000000020'::uuid), ('wendy',  'aaaaaaaa-0000-4000-8000-000000000021'::uuid),
+  -- platform-administrator suite (pablo = admin, sophie = support) and two people who claim churches
+  ('pablo',   'aaaaaaaa-0000-4000-8000-000000000022'::uuid), ('sophie', 'aaaaaaaa-0000-4000-8000-000000000023'::uuid),
+  ('tom',     'aaaaaaaa-0000-4000-8000-000000000024'::uuid), ('ursula', 'aaaaaaaa-0000-4000-8000-000000000025'::uuid)
 ) as u (name, id)
 on conflict (id) do nothing;
 
