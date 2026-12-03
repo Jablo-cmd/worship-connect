@@ -9,8 +9,8 @@ let org = '', token = ''
 describe('PLAT: platform administrators add churches', () => {
   beforeAll(async () => {
     const admin = adminClient(); if (!admin) throw new Error('SUPABASE_SERVICE_ROLE_KEY is required')
-    must(await admin.rpc('grant_platform_admin', { p_user: (await login('pablo')).uid, p_role: 'admin' }), 'grant pablo')
-    must(await admin.rpc('grant_platform_admin', { p_user: (await login('sophie')).uid, p_role: 'support' }), 'grant sophie')
+    must(await admin.rpc('grant_platform_admin', { p_person: (await login('pablo')).uid, p_role: 'admin' }), 'grant pablo')
+    must(await admin.rpc('grant_platform_admin', { p_person: (await login('sophie')).uid, p_role: 'support' }), 'grant sophie')
   })
 
   it('ordinary people cannot add a church, list churches or tell they are an administrator', async () => {
@@ -24,7 +24,7 @@ describe('PLAT: platform administrators add churches', () => {
   })
   it('the service-role operator tools are not callable by a signed-in user', async () => {
     const alice = await login('alice')
-    expect((await alice.client.rpc('grant_platform_admin', { p_user: alice.uid, p_role: 'superadmin' })).error).not.toBeNull()
+    expect((await alice.client.rpc('grant_platform_admin', { p_person: alice.uid, p_role: 'superadmin' })).error).not.toBeNull()
     expect((await alice.client.rpc('create_organisation_for', { p_owner: alice.uid, p_name: 'x', p_slug: `xx-${runId}`, p_timezone: 'UTC' })).error).not.toBeNull()
     expect((await alice.client.rpc('is_platform_admin')).data).toBe(false)
   })

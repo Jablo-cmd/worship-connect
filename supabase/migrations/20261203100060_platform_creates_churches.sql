@@ -136,9 +136,9 @@ begin
   return v_org;
 end $$;
 
-create or replace function public.grant_platform_admin(p_user uuid, p_role text default 'superadmin') returns void
+create or replace function public.grant_platform_admin(p_person uuid, p_role text default 'superadmin') returns void
 language sql security definer set search_path = '' as $$
-  insert into platform.admins (user_id, role, created_by) values (p_user, p_role, null)
+  insert into platform.admins (user_id, role, created_by) values (p_person, p_role, null)
   on conflict (user_id) do update set role = excluded.role, disabled_at = null $$;
 
 -- ---------------------------------------------------------------- the old self-service path is gone
