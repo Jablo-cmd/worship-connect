@@ -57,6 +57,7 @@ create index service_song_musicians_member_idx on public.service_song_musicians 
 create index service_song_musicians_position_idx on public.service_song_musicians (organisation_id, position_id);
 alter table public.service_song_musicians enable row level security;
 alter table public.service_song_musicians force row level security;
+create trigger service_song_musicians_forbid_org_change before update on public.service_song_musicians for each row execute function private.forbid_org_change();
 create trigger service_song_musicians_touch after insert or update or delete on public.service_song_musicians for each row execute function private.touch_service();
 
 grant select, insert (organisation_id, service_id, service_song_id, membership_id, position_id), delete on public.service_song_musicians to authenticated;
