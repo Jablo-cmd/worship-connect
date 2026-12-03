@@ -45,3 +45,11 @@ export const rows = (r: { data: unknown }) => (Array.isArray(r.data) ? r.data.le
 export const denied = (r: { data: unknown; error: unknown }) => !!r.error || rows(r) === 0
 export const errText = (r: { error: { message?: string } | null }) => r.error?.message ?? ''
 export const sleep = (ms: number) => new Promise((res) => setTimeout(res, ms))
+
+/** Fixtures only: create a church with `owner` as its Owner. Ordinary users can no longer create churches (M-060), so the
+ *  suites go through the service-role operator function, exactly as an operator would. */
+export async function createChurch(owner: string, name: string, slug: string, tz: string, country: string | null = null) {
+  const admin = adminClient(); if (!admin) throw new Error('SUPABASE_SERVICE_ROLE_KEY is required')
+  const o = await login(owner)
+  return admin.rpc('create_organisation_for', { p_owner: o.uid, p_name: name, p_slug: slug, p_timezone: tz, p_country_code: country })
+}

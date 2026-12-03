@@ -42,3 +42,10 @@ export async function getMyOracle(supabase: Awaited<ReturnType<typeof createClie
   const { data } = await supabase.from('member_numbers').select('oracle_number').eq('membership_id', membershipId).maybeSingle()
   return (data as { oracle_number: string } | null)?.oracle_number ?? null
 }
+
+/** True for anyone who holds a role beyond the plain `member` role in this church (leaders, pastors, directors, owners…).
+ *  Used only to decide which menu links to show: the database still decides what each person may actually see or do. */
+export async function isLeader(supabase: Awaited<ReturnType<typeof createClient>>, org: string, membershipId: string) {
+  const { data } = await supabase.from('membership_role_assignments').select('roles(system_key)').eq('organisation_id', org).eq('membership_id', membershipId).is('revoked_at', null)
+  return ((data ?? []) as unknown as { roles: { system_key: string | null } | null }[]).some((a) => a.roles?.system_key !== 'member')
+}

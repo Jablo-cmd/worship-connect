@@ -2,7 +2,7 @@
 // (sam, vince, wendy = head office; tariq, quentin = Boksburg; uma = Vaal; priya = unrelated), so the shared fixtures are untouched.
 // SQL-level coverage (every rule, with deliberate-breakage checks) is in supabase/tests/database/005_church_network.test.sql.
 import { describe, it, expect, beforeAll } from 'vitest'
-import { login, rows, denied, adminClient } from '../helpers/clients'
+import { login, rows, denied, adminClient, createChurch } from '../helpers/clients'
 
 const runId = Math.random().toString(36).slice(2, 8)
 let hq = '', bok = '', vaal = '', other = ''
@@ -10,7 +10,7 @@ let tokenBok = '', tokenVaal = ''
 
 const must = <T>(r: { data: T; error: { message: string } | null }, what: string): T => { if (r.error) throw new Error(`${what}: ${r.error.message}`); return r.data }
 const mk = async (who: string, name: string, slug: string) =>
-  must((await (await login(who)).client.rpc('create_organisation', { p_name: name, p_slug: `${slug}-${runId}`, p_timezone: 'Africa/Johannesburg', p_country_code: 'ZA' })), name) as string
+  must(await createChurch(who, name, `${slug}-${runId}`, 'Africa/Johannesburg', 'ZA'), name) as string
 async function join(owner: string, org: string, who: string, role: string) {
   const o = await login(owner)
   const roles = must(await o.client.from('roles').select('id,system_key'), 'roles') as { id: string; system_key: string }[]

@@ -15,7 +15,9 @@ alter table platform.organisation_status_log disable trigger organisation_status
 alter table public.member_numbers           disable trigger member_numbers_immutable;
 alter table public.service_revisions        disable trigger service_revisions_immutable;
 
+delete from platform.church_claims;
 delete from platform.support_access_grants;
+delete from platform.admins;
 delete from platform.takedown_requests;
 delete from platform.organisation_status_log;
 delete from public.task_assignees;

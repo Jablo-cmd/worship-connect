@@ -1,5 +1,5 @@
 import type { TestProject } from 'vitest/node'
-import { login, rows, adminClient } from './helpers/clients'
+import { login, rows, adminClient, createChurch } from './helpers/clients'
 import type { World } from './helpers/world'
 
 /** Builds two churches and every membership state through the REAL API (real JWTs). Runs once per test run.
@@ -14,8 +14,8 @@ export default async function setup(project: TestProject) {
   const existing = await U.alice.client.from('organisations').select('id')
   if (rows(existing) > 0) throw new Error('Tenant data already present. Run scripts/reset-test-data.sql on this database first.')
 
-  const orgA = must(await U.alice.client.rpc('create_organisation', { p_name: 'Church A', p_slug: `wc-a-${runId}`, p_timezone: 'Africa/Johannesburg', p_country_code: 'ZA' }), 'orgA') as string
-  const orgB = must(await U.judy.client.rpc('create_organisation', { p_name: 'Church B', p_slug: `wc-b-${runId}`, p_timezone: 'Europe/London', p_country_code: 'GB' }), 'orgB') as string
+  const orgA = must(await createChurch('alice', 'Church A', `wc-a-${runId}`, 'Africa/Johannesburg', 'ZA'), 'orgA') as string
+  const orgB = must(await createChurch('judy', 'Church B', `wc-b-${runId}`, 'Europe/London', 'GB'), 'orgB') as string
 
   // The existing suites exercise permissions with ordinary password sessions, and several of their users sit on department
   // teams. The MFA gate (M-051) would hide those churches from them, so it is switched off for these two churches only.

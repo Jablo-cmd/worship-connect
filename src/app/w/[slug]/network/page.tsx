@@ -46,7 +46,7 @@ export default async function NetworkPage({ params }: { params: Promise<{ slug: 
           <div className="rounded-lg bg-slate-50 p-3 text-sm text-slate-700">
             <p className="font-medium">The head office can see:</p>
             <ul className="ml-5 list-disc"><li>This church&apos;s name and number of active members</li><li>Home cells: names, areas, status, approximate location, headcount, last meeting</li><li>Whether this church is live</li></ul>
-            <p className="mt-2 font-medium">It cannot see member names or contact details, messages, files, songs or any other data in this workspace.</p>
+            <p className="mt-2 font-medium">It cannot see member names or contact details, messages, files, songs or any other data in this church.</p>
           </div>
           {net.can_manage ? <LeaveNetworkButton slug={slug} headOffice={false} /> : <p className="text-xs text-slate-500">Only the church Owner can leave the network.</p>}
         </div>

@@ -12,7 +12,7 @@ export function CreateNetworkForm({ slug, churchName }: { slug: string; churchNa
   return (
     <form onSubmit={onSubmit} className="space-y-3 rounded-xl bg-white p-4 shadow">
       <h2 className="font-semibold">Make {churchName} a head office</h2>
-      <p className="text-sm text-slate-600">Create your ministry network, then invite each branch church. Every branch keeps its own workspace, members and leaders. Its Owner must accept your invitation, and can leave at any time.</p>
+      <p className="text-sm text-slate-600">Create your ministry network, then invite each branch church. Every branch keeps its own members and leaders. Its Owner must accept your invitation, and can leave at any time.</p>
       <label className="block text-sm">Name of the ministry network<input name="name" required maxLength={120} className={input} placeholder="e.g. Fellowship Divine Ministries" /></label>
       {state?.error && <p role="alert" className="text-sm text-red-700">{state.error}</p>}
       <button disabled={pending} className={btn}>Create network</button>
@@ -34,7 +34,7 @@ export function JoinNetworkForm({ slug }: { slug: string }) {
           <li>Whether this church is live (when a leader switches &quot;service live&quot; on)</li>
         </ul>
         <p className="mt-2 font-medium">It will not see:</p>
-        <ul className="ml-5 list-disc"><li>Member names, contact details or profiles</li><li>Messages, files, songs, finances or anything else in this workspace</li></ul>
+        <ul className="ml-5 list-disc"><li>Member names, contact details or profiles</li><li>Messages, files, songs, finances or anything else in this church</li></ul>
         <p className="mt-2">You can leave the network at any time and the head office loses this view immediately.</p>
       </div>
       <label className="block text-sm">Code from your head office<input name="code" required autoComplete="off" spellCheck={false} className={`${input} font-mono`} /></label>
@@ -60,7 +60,7 @@ export function InviteBranchForm({ slug }: { slug: string }) {
         <div role="status" className="space-y-1 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
           <p className="font-medium">Code for {state.label}. Copy it now: it is shown only once.</p>
           <code className="block break-all rounded bg-white p-2 font-mono text-xs">{state.token}</code>
-          <p className="text-slate-700">Give it to the Owner of that church. They open <strong>Network</strong> in their workspace and enter it. It expires in 14 days and works once.</p>
+          <p className="text-slate-700">Give it to the Owner of that church. They open <strong>Church network</strong> in their church and enter it. It expires in 14 days and works once.</p>
         </div>
       )}
     </div>

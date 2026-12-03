@@ -1,6 +1,6 @@
 // MEM-*: suspended / removed members, lifecycle and the last-owner invariant (DATABASE_TESTING_STRATEGY.md 3.3).
 import { describe, it, expect, inject, afterAll } from 'vitest'
-import { login, rows, denied, errText, newClient } from '../helpers/clients'
+import { login, rows, denied, errText, newClient, createChurch } from '../helpers/clients'
 
 const w = inject('world')
 const TABLES = ['organisations', 'campuses', 'teams', 'team_memberships', 'membership_role_assignments', 'invitations', 'files', 'audit_events']
@@ -77,7 +77,7 @@ describe('MEM: legal transitions and the last-owner invariant (MEM-13/14)', () =
   })
   it('ownership transfer keeps the invariant and the new Owner can then act (own throwaway organisation)', async () => {
     const [alice, bob] = [await login('alice'), await login('bob')]
-    const org = (await alice.client.rpc('create_organisation', { p_name: 'Transfer Test', p_slug: `wc-t-${w.runId}`, p_timezone: 'UTC' })).data as string
+    const org = (await createChurch('alice', 'Transfer Test', `wc-t-${w.runId}`, 'UTC')).data as string
     const inv = await alice.client.rpc('create_invitation', { p_org: org, p_email: 'bob@wc-test.example' })
     const mem = (await bob.client.rpc('accept_invitation', { p_token: (inv.data as any[])[0].token })).data as string
     expect((await bob.client.rpc('transfer_ownership', { p_org: org, p_to_membership: mem })).error).not.toBeNull()        // bob is not an owner yet

@@ -3,7 +3,7 @@
 // The gate itself is also covered at SQL level in supabase/tests/database/003_oracle_departments_mfa.test.sql.
 // NOTE: needs [auth.mfa.totp] enabled (supabase/config.toml) and the service-role key (to clear leftover factors).
 import { describe, it, expect, beforeAll } from 'vitest'
-import { login, adminClient, rows } from '../helpers/clients'
+import { login, adminClient, rows, createChurch } from '../helpers/clients'
 import { totp } from '../helpers/totp'
 
 type WS = { organisation_id: string; slug: string; my_status: string; mfa_required: boolean; mfa_satisfied: boolean }
@@ -24,7 +24,7 @@ describe('MFA-API: department members and the second factor', () => {
       for (const f of list.data?.factors ?? []) await admin.auth.admin.mfa.deleteFactor({ id: f.id, userId: a.uid })
     }
     const priya = await login('priya')   // dedicated user, so the shared fixtures are never disturbed
-    org = must(await priya.client.rpc('create_organisation', { p_name: 'MFA Church', p_slug: `wc-mfa-${runId}`, p_timezone: 'UTC' }), 'create org') as string
+    org = must(await createChurch('priya', 'MFA Church', `wc-mfa-${runId}`, 'UTC'), 'create org') as string
     dept = (must(await priya.client.from('departments').insert({ organisation_id: org, name: 'Finance', space: 'finance' }).select('id').single(), 'dept') as { id: string }).id
     team = (must(await priya.client.from('teams').insert({ organisation_id: org, name: 'Finance Team', department_id: dept }).select('id').single(), 'team') as { id: string }).id
     const role = (must(await priya.client.from('roles').select('id,system_key'), 'roles') as { id: string; system_key: string }[])
