@@ -4,6 +4,8 @@ import { getMyMembership, getWorkspace } from '@/lib/workspace'
 import { fmtWhen, toLocalInput } from '@/lib/tz'
 import { loadWorking, statusBadge, totalMinutes, type Access, type Plan, type RevisionRow, type ServiceRow } from '@/lib/services'
 import { PlanView } from '../plan-view'
+import { LyricsView } from '@/components/lyrics-view'
+import type { LyricRow } from '@/lib/rights'
 import { AddItemForms, HeaderForm, ItemEditor, PublishPanel } from '../editor'
 import { AddSlotForm, InviteBar, ReplyButtons, SlotRow } from '../roster'
 import { STATUS, type Assignment, type Position, type RosterRow } from '@/lib/roster'
@@ -39,6 +41,7 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
     const revisions = (revData ?? []) as RevisionRow[]
     const w = await loadWorking(supabase, org, serviceId)
     const roster = await loadRoster(supabase, org, serviceId)
+    const lyricRows = ((await supabase.rpc('service_lyrics', { p_service: serviceId })).data ?? []) as LyricRow[]
     const linkedReh = ((await supabase.from('rehearsals').select('id,title,starts_at,timezone,status').eq('service_id', serviceId).order('starts_at')).data ?? []) as { id: string; title: string; starts_at: string; timezone: string; status: string }[]
     const songByItem = new Map(w.songs.map((s) => [s.programme_item_id, s]))
     const libTitle = new Map(w.library.map((s) => [s.id, s.title]))
@@ -53,7 +56,7 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
           <Link href={`/w/${slug}/services`} className="text-sm text-indigo-700">&larr; All services</Link>
           <h1 className="text-xl font-semibold">{svc.title}{badges.map((b) => <span key={b.text} className={`ml-2 rounded px-2 py-0.5 text-xs font-normal ${b.cls}`}>{b.text}</span>)}</h1>
           <p className="text-sm text-slate-600">{fmtWhen(svc.starts_at, svc.timezone)} · {hours} h{mins > 0 ? ` · planned items about ${mins} min` : ''}</p>
-          <p className="mt-1 text-sm"><Link href={`/w/${slug}/services/${serviceId}/print`} className="text-indigo-700 underline">Printable plan</Link></p>
+          <p className="mt-1 text-sm"><Link href={`/w/${slug}/services/${serviceId}/print`} className="text-indigo-700 underline">Printable plan</Link>{' · '}<Link href={`/w/${slug}/services/${serviceId}/print?lyrics=1`} className="text-indigo-700 underline">Printable plan with lyrics</Link></p>
         </div>
 
         <PublishPanel slug={slug} id={serviceId} status={svc.status} revision={svc.last_published_revision} pending={svc.has_unpublished_changes} canPublish={access.can_publish} canDelete={access.can_delete} reason={svc.cancel_reason} />
@@ -105,6 +108,8 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
           )
         })()}
 
+        {lyricRows.length > 0 && <details className="rounded-xl bg-white p-4 shadow"><summary className="cursor-pointer font-semibold">Lyrics for this plan ({new Set(lyricRows.map((l) => l.song_id)).size} {new Set(lyricRows.map((l) => l.song_id)).size === 1 ? 'song' : 'songs'})</summary><div className="mt-3"><LyricsView rows={lyricRows} heading="" /></div></details>}
+
         {linkedReh.length > 0 && (
           <section aria-labelledby="h-linked" className="space-y-1 rounded-xl bg-white p-4 shadow">
             <h2 id="h-linked" className="font-semibold">Rehearsals for this service</h2>
@@ -140,7 +145,7 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
     <div className="space-y-4">
       <div>
         <Link href={`/w/${slug}/services`} className="text-sm text-indigo-700">&larr; All services</Link>
-        <p className="mt-1 text-sm"><Link href={`/w/${slug}/services/${serviceId}/print`} className="text-indigo-700 underline">Printable plan</Link></p>
+        <p className="mt-1 text-sm"><Link href={`/w/${slug}/services/${serviceId}/print`} className="text-indigo-700 underline">Printable plan</Link>{' · '}<Link href={`/w/${slug}/services/${serviceId}/print?lyrics=1`} className="text-indigo-700 underline">Printable plan with lyrics</Link></p>
       </div>
       {rev.kind === 'cancelled' && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-900"><strong>This service is cancelled.</strong>{rev.summary ? ` ${rev.summary}` : ''}</p>}
       {rev.kind === 'amended' && rev.is_material && (
@@ -152,8 +157,14 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
       )}
       <PlanView plan={plan} />
       {await memberRoster()}
+      {await memberLyrics()}
     </div>
   )
+
+  async function memberLyrics() {
+    const rows = ((await supabase.rpc('service_lyrics', { p_service: serviceId })).data ?? []) as LyricRow[]
+    return rows.length ? <details className="rounded-xl bg-white p-4 shadow"><summary className="cursor-pointer font-semibold">Lyrics</summary><div className="mt-3"><LyricsView rows={rows} heading="" /></div></details> : null
+  }
 
   async function memberRoster() {
     const me = await getMyMembership(supabase, org)

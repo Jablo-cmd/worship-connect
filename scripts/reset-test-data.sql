@@ -39,6 +39,7 @@ delete from public.branch_invitations;
 delete from public.home_cell_meetings;
 delete from public.home_cell_members;
 delete from public.home_cells;
+delete from public.arrangement_section_lyrics;
 delete from public.arrangement_sections;
 delete from public.song_arrangements;
 delete from public.song_tags;

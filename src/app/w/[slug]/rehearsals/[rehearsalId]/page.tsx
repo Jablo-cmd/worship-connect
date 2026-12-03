@@ -4,6 +4,8 @@ import { getMyMembership, getWorkspace } from '@/lib/workspace'
 import { fmtWhen, toLocalInput } from '@/lib/tz'
 import { STATUS } from '@/lib/roster'
 import { ATTENDANCE_LABEL, NOTE_LABEL, TASK_STATUS, type RAccess, type Rehearsal } from '@/lib/rehearsals'
+import { LyricsView } from '@/components/lyrics-view'
+import type { LyricRow } from '@/lib/rights'
 import { ActionsBar, AddSongForm, CloseTaskButton, HeaderForm, InvitePanel, MarkAllPresent, NoteForm, ParticipantRow, ResolveButton, RsvpButtons, SongRow, TaskForm } from '../forms'
 
 type Part = { id: string; membership_id: string; response_status: string; required: boolean }
@@ -19,6 +21,7 @@ export default async function RehearsalPage({ params }: { params: Promise<{ slug
   const r = rdata as Rehearsal | null
   if (!r) notFound()
   const me = await getMyMembership(supabase, org)
+  const lyricRows = ((await supabase.rpc('rehearsal_lyrics', { p_rehearsal: id })).data ?? []) as LyricRow[]
   const [accRes, songsRes, partsRes, notesRes, attRes, tasksRes, asgRes, libRes, peopleRes, svcRes, teamRes, linkedRes] = await Promise.all([
     supabase.rpc('my_rehearsal_access', { p_org: org }),
     supabase.from('rehearsal_songs').select('id,position,song_id,focus_notes,planned_minutes').eq('rehearsal_id', id).order('position'),
@@ -94,6 +97,8 @@ export default async function RehearsalPage({ params }: { params: Promise<{ slug
         <ul className="divide-y divide-slate-100">{planned.map((s, i) => <SongRow key={s.id} slug={slug} id={id} item={s} title={songTitle.get(s.song_id) ?? 'Song'} index={i} count={planned.length} canEdit={leader && open} />)}</ul>
         {leader && open && <AddSongForm slug={slug} id={id} library={songOpts} hasService={!!r.service_id} />}
       </section>
+
+      {lyricRows.length > 0 && <details className="rounded-xl bg-white p-4 shadow"><summary className="cursor-pointer font-semibold">Lyrics for the songs in this plan</summary><div className="mt-3"><LyricsView rows={lyricRows} heading="" /></div></details>}
 
       <section aria-labelledby="h-people" className="space-y-2 rounded-xl bg-white p-4 shadow">
         <h2 id="h-people" className="font-semibold">People ({parts.length})</h2>

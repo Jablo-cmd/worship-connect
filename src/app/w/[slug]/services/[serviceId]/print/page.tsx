@@ -3,10 +3,13 @@ import { getWorkspace } from '@/lib/workspace'
 import { loadWorking, type Plan, type PlanItem } from '@/lib/services'
 import { PlanView } from '../../plan-view'
 import { PrintButton } from './print-button'
+import { LyricsView } from '@/components/lyrics-view'
+import type { LyricRow } from '@/lib/rights'
 
 /** Printable plan. Planners get the working copy (marked as a draft when it differs from what members see); everyone else the published revision. */
-export default async function PrintPage({ params }: { params: Promise<{ slug: string; serviceId: string }> }) {
+export default async function PrintPage({ params, searchParams }: { params: Promise<{ slug: string; serviceId: string }>; searchParams: Promise<{ lyrics?: string }> }) {
   const { slug, serviceId } = await params
+  const { lyrics } = await searchParams
   const { supabase, ws } = await getWorkspace(slug)
   const { data: svc } = await supabase.from('services').select('title,description,starts_at,ends_at,timezone,status,has_unpublished_changes,last_published_revision').eq('id', serviceId).maybeSingle()
   let plan: Plan, note: string | null = null
@@ -34,6 +37,7 @@ export default async function PrintPage({ params }: { params: Promise<{ slug: st
       <div className="flex items-center justify-between print:hidden"><p className="text-sm text-slate-600">{ws.name}</p><PrintButton /></div>
       {note && <p className="rounded border border-amber-300 bg-amber-50 p-2 text-sm text-amber-900">{note}</p>}
       <PlanView plan={plan} />
+      {lyrics === '1' && <LyricsView rows={(((await supabase.rpc('service_lyrics', { p_service: serviceId })).data ?? []) as LyricRow[])} heading="Lyrics" />}
     </div>
   )
 }

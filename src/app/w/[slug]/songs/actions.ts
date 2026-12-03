@@ -2,6 +2,7 @@
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { friendlyError, getWorkspace } from '@/lib/workspace'
+import { rightsError } from '@/lib/rights'
 
 export type Result = { error?: string; ok?: boolean; id?: string }
 type DbErr = { message: string; code?: string }
@@ -161,4 +162,45 @@ export async function removeSection(slug: string, sectionId: string): Promise<Re
   if (error) return { error: songError(error) }
   if (!data?.length) return { error: DENIED }
   revalidatePath(`/w/${slug}/songs`, 'layout'); return { ok: true }
+}
+
+// ------------------------------------------------------------------ the copyright step and lyrics (M-059, D-055)
+const touchSong = (slug: string) => revalidatePath(`/w/${slug}/songs`, 'layout')
+
+export async function acceptRightsPolicy(slug: string): Promise<Result> {
+  const { supabase, ws } = await getWorkspace(slug)
+  const { error } = await supabase.rpc('accept_music_rights_policy', { p_org: ws.organisation_id })
+  if (error) return { error: rightsError(error) }
+  touchSong(slug); return { ok: true }
+}
+
+export async function setLyricsStorage(slug: string, songId: string, on: boolean): Promise<Result> {
+  const { supabase } = await getWorkspace(slug)
+  const { error } = await supabase.rpc('set_song_storage', { p_song: songId, p_lyrics: on })
+  if (error) return { error: rightsError(error) }
+  touchSong(slug); revalidatePath(`/w/${slug}/services`, 'layout'); revalidatePath(`/w/${slug}/rehearsals`, 'layout'); return { ok: true }
+}
+
+export async function saveSectionLyrics(slug: string, sectionId: string, body: string): Promise<Result> {
+  const { supabase } = await getWorkspace(slug)
+  const { error } = await supabase.rpc('save_section_lyrics', { p_section: sectionId, p_body: body })
+  if (error) return { error: rightsError(error) }
+  touchSong(slug); revalidatePath(`/w/${slug}/services`, 'layout'); revalidatePath(`/w/${slug}/rehearsals`, 'layout'); return { ok: true }
+}
+
+/** Fills sections in order from pasted text (used by "paste all lyrics"). */
+export async function saveManyLyrics(slug: string, items: { sectionId: string; body: string }[]): Promise<Result> {
+  const { supabase } = await getWorkspace(slug)
+  for (const it of items) {
+    const { error } = await supabase.rpc('save_section_lyrics', { p_section: it.sectionId, p_body: it.body })
+    if (error) return { error: rightsError(error) }
+  }
+  touchSong(slug); revalidatePath(`/w/${slug}/services`, 'layout'); revalidatePath(`/w/${slug}/rehearsals`, 'layout'); return { ok: true }
+}
+
+export async function purgeLyrics(slug: string, songId: string): Promise<Result & { count?: number }> {
+  const { supabase } = await getWorkspace(slug)
+  const { data, error } = await supabase.rpc('purge_song_lyrics', { p_song: songId })
+  if (error) return { error: rightsError(error) }
+  touchSong(slug); revalidatePath(`/w/${slug}/services`, 'layout'); revalidatePath(`/w/${slug}/rehearsals`, 'layout'); return { ok: true, count: data as number }
 }

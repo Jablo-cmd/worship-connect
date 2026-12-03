@@ -234,6 +234,15 @@ A service has a **working copy** (programme items, songs, sections) that planner
 * Notes carry a visibility (everyone invited, or leaders only); issues can be resolved.
 * **Not built:** recurring series beyond "repeat weekly", rooms and venues as records, recordings of rehearsals, reminders and notifications, service attendance screens (the table already supports it), member-facing reports.
 
+### D-055 — The copyright acceptance step and lyrics
+**Status:** Accepted (2026-12-03), implements D-040 for lyrics; **the policy wording is a working draft and needs legal review** before real churches rely on it (D-016, D-040)  
+* **Nothing is stored until the church has attested.** A person with `music.rights.manage` first accepts the church's music-rights policy; the acceptance is recorded (who, when, **version**, in the append-only `policy_acceptances`). Changing the policy text means bumping its version, which asks everyone to accept again. Only after that can they switch lyrics storage on, **one song at a time**, and only if the song's rights basis is recorded and, for a licence or a permission, its reference is too. The platform does not verify rights; it records the church's statement.
+* **Storage can be withdrawn.** Switching it off hides the lyrics from everyone except rights managers at once, in every view (library, services, rehearsals, print). Removing the rights basis (or a licence reference) switches it off by itself. A rights manager can **purge** a song's stored lyrics (a takedown); purging is audited, and no audit event ever contains lyric text.
+* **Lyrics are read live, never copied into published snapshots**, so a takedown cannot be defeated by an old revision. Each lyric belongs to an arrangement section (`arrangement_section_lyrics`, deviating from the schema spec's `lyrics_text` column so reading can be gated by the flag). A service section now remembers the arrangement section it came from (`source_section_id`), so a service shows exactly the plan's sections, in the plan's order and with its repeats, from the **published** structure for members.
+* **Attribution is mandatory:** every lyrics row comes with the copyright holder, year, publisher, licence reference and attribution text the church recorded, and the screens show it under the words.
+* Draft arrangements' lyrics are visible to music managers and rights managers only. Members cannot write lyrics; writing needs `music.manage` and storage switched on.
+* **Not built:** chord charts and audio (the flags exist but no content type uses them yet), takedown requests from rights holders, per-church licence numbers, lyrics in a member's personal practice view beyond rehearsals and services, projection mode.
+
 ## Changing a decision
 
 1. Add or update a decision with reason.
