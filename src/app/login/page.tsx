@@ -2,6 +2,7 @@
 import { Suspense, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/browser'
+import { SupportContact } from '@/components/support-contact'
 
 function LoginForm() {
   const router = useRouter()
@@ -56,6 +57,7 @@ export default function LoginPage() {
     <main className="flex min-h-screen flex-col items-center justify-center gap-6 p-4">
       <p className="text-2xl font-bold text-indigo-700">Fellowship Divine</p>
       <Suspense><LoginForm /></Suspense>
+      <SupportContact />
     </main>
   )
 }
