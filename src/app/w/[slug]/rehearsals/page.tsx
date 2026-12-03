@@ -4,6 +4,7 @@ import { fmtWhen } from '@/lib/tz'
 import { STATUS } from '@/lib/roster'
 import type { MyRehearsal, RAccess, SummaryRow } from '@/lib/rehearsals'
 import { NewRehearsalForm } from './forms'
+import { MusicTabs } from '@/components/music-tabs'
 
 type Row = { id: string; title: string; starts_at: string; timezone: string; status: string; team_id: string | null; location_text: string | null }
 
@@ -52,6 +53,7 @@ export default async function RehearsalsPage({ params }: { params: Promise<{ slu
   const manageOrg = manageable.length > 0 || access.can_manage_org
   return (
     <div className="space-y-4">
+      <MusicTabs slug={slug} here="rehearsals" />
       <h1 className="text-xl font-semibold">Rehearsals</h1>
       {manageOrg && <NewRehearsalForm slug={slug} teams={manageable} services={((svcRes.data ?? []) as { id: string; title: string; starts_at: string }[]).map((s) => ({ id: s.id, name: s.title }))} orgWide={access.can_manage_org} />}
       <section aria-labelledby="h-up" className="space-y-2">
