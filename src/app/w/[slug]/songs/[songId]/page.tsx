@@ -35,11 +35,11 @@ export default async function SongPage({ params }: { params: Promise<{ slug: str
   const r = (rights.data ?? { rights_basis: 'unknown', copyright_holder: null, copyright_year: null, publisher: null, licence_reference: null, attribution_text: null, restrictions: null }) as RightsValues & { allow_lyrics_storage?: boolean }
   const lyricsOn = !!(rights.data as { allow_lyrics_storage?: boolean } | null)?.allow_lyrics_storage
   const hasOrder = items.some((i) => i.sections.length > 0)
-  const detailsDone = !!(s.default_key || s.original_artist)
+  const detailsDone = !!(s.default_key && s.default_time_signature)
   const rightsDone = r.rights_basis !== 'unknown'
   const wordsDone = lyricRows.length > 0
   const steps = [
-    { id: 'step-1', done: detailsDone, title: 'About the song', hint: 'Who wrote it, the key and the speed' },
+    { id: 'step-1', done: detailsDone, title: 'About the song', hint: 'The key and beat pattern are needed' },
     { id: 'step-2', done: hasOrder, title: 'Order of the song', hint: 'Verse, Chorus, Bridge… in the order you sing them' },
     { id: 'step-3', done: rightsDone, title: 'Copyright', hint: 'Why our church may use this song' },
     { id: 'step-4', done: wordsDone, title: 'The words', hint: 'Type or paste the lyrics' },

@@ -22,8 +22,10 @@ function songError(e: DbErr): string {
 function songPayload(f: FormData): { row?: Record<string, unknown>; error?: string } {
   const title = text(f, 'title'); if (!title) return { error: 'Enter a title.' }
   const key = text(f, 'default_key'), ts = text(f, 'default_time_signature'), bpmRaw = text(f, 'default_bpm')
-  if (key && !KEY.test(key)) return { error: 'Key must look like G, F#, Bb or Am.' }
-  if (ts && !TIME.test(ts)) return { error: 'Time signature must look like 4/4 or 6/8.' }
+  if (!key) return { error: 'Every song needs its key, for example G or Am.' }
+  if (!KEY.test(key)) return { error: 'Key must look like G, F#, Bb or Am.' }
+  if (!ts) return { error: 'Every song needs its beat pattern, for example 4/4 or 6/8.' }
+  if (!TIME.test(ts)) return { error: 'Beat pattern must look like 4/4 or 6/8.' }
   const bpm = bpmRaw ? Number(bpmRaw) : null
   if (bpm !== null && (!Number.isInteger(bpm) || bpm < 20 || bpm > 400)) return { error: 'Tempo must be a whole number from 20 to 400.' }
   const status = text(f, 'status')

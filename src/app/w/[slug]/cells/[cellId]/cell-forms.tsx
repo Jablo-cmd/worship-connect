@@ -62,7 +62,7 @@ export function RosterRow({ slug, cellId, rowId, name, role, oracle, canManage, 
     <li className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
       <span>
         <span className="font-medium">{name}</span>{isMe && <span className="ml-1 text-xs text-slate-500">(you)</span>}
-        {oracle && <span className="ml-2 rounded bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-700" title="Oracle number">#{oracle}</span>}
+        {oracle && <span className="ml-2 rounded bg-slate-100 px-2 py-0.5 font-mono text-xs text-slate-700" title="Member number">{oracle}</span>}
         {!canManage && role !== 'member' && <span className="ml-2 rounded bg-indigo-50 px-2 py-0.5 text-xs text-indigo-800">{ROLE_LABEL[role]}</span>}
         {error && <span role="alert" className="ml-2 text-red-700">{error}</span>}
       </span>

@@ -17,12 +17,14 @@ export function NewSongForm({ slug }: { slug: string }) {
       <h2 className="font-semibold">Add a new song</h2>
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="text-sm sm:col-span-3">Song title (required)<input name="title" required maxLength={200} placeholder="For example: Amazing Grace" className={input} /></label>
-        <label className="text-sm sm:col-span-2">Who wrote or sings it? (optional)<input name="original_artist" maxLength={200} className={input} /></label>
-        <label className="text-sm">Key we sing it in (optional)<input name="default_key" maxLength={3} placeholder="G" className={input} /></label>
+        <label className="text-sm sm:col-span-3">Who wrote or sings it? (optional)<input name="original_artist" maxLength={200} className={input} /></label>
+        <label className="text-sm">Key we sing it in (required)<input name="default_key" required maxLength={3} placeholder="G" className={input} /></label>
+        <label className="text-sm">Beat pattern (required)<input name="default_time_signature" required maxLength={5} defaultValue="4/4" className={input} /></label>
+        <label className="text-sm">Speed (optional)<input name="default_bpm" type="number" min={20} max={400} placeholder="72" className={input} /></label>
       </div>
       {state?.error && <p role="alert" className="text-sm text-red-700">{state.error}</p>}
       <button disabled={pending} className="rounded bg-indigo-600 px-4 py-2 font-medium text-white disabled:opacity-60">{pending ? 'Adding…' : 'Add this song'}</button>
-      <p className="text-xs text-slate-500">After this you will be taken to the song to fill in the rest, one step at a time.</p>
+      <p className="text-xs text-slate-500">Next you will be taken to the song to add the order, copyright and words, one step at a time. Every song must have its key, beat pattern and words.</p>
     </form>
   )
 }

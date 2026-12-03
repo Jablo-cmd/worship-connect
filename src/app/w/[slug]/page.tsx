@@ -58,7 +58,7 @@ export default async function WorkspaceHome({ params }: { params: Promise<{ slug
   const cellAcc = ((cellAccess.data ?? []) as { can_view: boolean; can_manage: boolean; my_cell_id: string | null }[])[0]
   const cellSummary = cellAcc?.can_view ? ((await supabase.rpc('home_cell_summary', { p_org: org })).data as { active_cells: number; needs_attention: number; members_in_cells: number }[] | null)?.[0] : undefined
   const myCell = cellAcc?.my_cell_id ? (await supabase.from('home_cells').select('id,name').eq('id', cellAcc.my_cell_id).maybeSingle()).data as { id: string; name: string } | null : null
-  const oracle = myId ? await getMyOracle(supabase, myId) : null
+  const oracle = myId ? await getMyOracle(supabase, myId, org) : null
   const depts = ((deptRes.data ?? []) as Dept[])
   const myTeamIds = ((mine.data ?? []) as TM[]).map((r) => r.team_id)
   const mates = myTeamIds.length
@@ -89,7 +89,7 @@ export default async function WorkspaceHome({ params }: { params: Promise<{ slug
     <div className="space-y-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h1 className="text-xl font-semibold">Welcome{me ? `, ${me.display_name}` : ''}</h1>
-        {oracle && <p className="text-sm text-slate-600">Your oracle number: <span className="font-mono font-semibold text-slate-900">{oracle}</span></p>}
+        {oracle && <p className="text-sm text-slate-600">Your member number: <span className="font-mono font-semibold text-slate-900">{oracle}</span></p>}
       </div>
 
       {netRows.length > 0 && (

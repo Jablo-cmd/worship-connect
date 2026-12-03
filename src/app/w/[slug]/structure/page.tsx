@@ -1,7 +1,7 @@
 import { SPACES, SPACE_LABEL, getWorkspace } from '@/lib/workspace'
 import { StructureSection, type Item, type ParentOpt } from './section'
 
-type Rec = { id: string; name: string; campus_id?: string | null; ministry_id?: string | null; department_id?: string | null; category?: string | null; space?: string }
+type Rec = { id: string; name: string; campus_id?: string | null; ministry_id?: string | null; department_id?: string | null; category?: string | null; space?: string; code?: string | null }
 const CATEGORIES = ['band','vocal','choir','orchestra','sound','lighting','media','projection','livestream','stage','hospitality','prayer','administration','other']
 
 export default async function StructurePage({ params }: { params: Promise<{ slug: string }> }) {
@@ -11,11 +11,11 @@ export default async function StructurePage({ params }: { params: Promise<{ slug
   const get = async (t: string, cols: string) =>
     ((await supabase.from(t).select(cols).eq('organisation_id', org).is('archived_at', null).order('name')).data ?? []) as unknown as Rec[]
   const [campuses, ministries, departments, teams] = await Promise.all([
-    get('campuses', 'id,name'), get('ministries', 'id,name,campus_id'), get('departments', 'id,name,category,space,ministry_id,campus_id'), get('teams', 'id,name,category,department_id,ministry_id,campus_id'),
+    get('campuses', 'id,name'), get('ministries', 'id,name,campus_id'), get('departments', 'id,name,category,space,code,ministry_id,campus_id'), get('teams', 'id,name,category,department_id,ministry_id,campus_id'),
   ])
   const nameOf = new Map([...campuses, ...ministries, ...departments].map((r) => [r.id, r.name]))
   const label = (r: Rec) => { const id = r.department_id ?? r.ministry_id ?? r.campus_id; return id ? nameOf.get(id) : undefined }
-  const items = (rs: Rec[], withCat = false): Item[] => rs.map((r) => ({ id: r.id, name: r.name, parentLabel: label(r), category: withCat ? r.category : undefined, space: r.space ? (SPACE_LABEL[r.space] ?? r.space) : undefined }))
+  const items = (rs: Rec[], withCat = false): Item[] => rs.map((r) => ({ id: r.id, name: r.name, parentLabel: label(r), category: withCat ? r.category : undefined, space: r.space ? (SPACE_LABEL[r.space] ?? r.space) : undefined, code: r.code }))
   const opt = (letter: string, group: string, rs: Rec[]): ParentOpt[] => rs.map((r) => ({ value: `${letter}:${r.id}`, label: r.name, group }))
   return (
     <div className="space-y-4">

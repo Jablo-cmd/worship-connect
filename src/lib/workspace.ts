@@ -37,10 +37,17 @@ export async function getMyMembership(supabase: Awaited<ReturnType<typeof create
   return data as { id: string; display_name: string; home_campus_id: string | null } | null
 }
 
-/** The caller's own oracle number in this workspace (the database shows a member their own number and nobody else's by default). */
-export async function getMyOracle(supabase: Awaited<ReturnType<typeof createClient>>, membershipId: string) {
-  const { data } = await supabase.from('member_numbers').select('oracle_number').eq('membership_id', membershipId).maybeSingle()
-  return (data as { oracle_number: string } | null)?.oracle_number ?? null
+/** Member numbers as people read them: department code + oracle number (for example M54992 or US54992). The database returns
+ *  only the numbers this viewer may see (their own, and those of people whose contact details they may see). */
+export async function getDisplayNumbers(supabase: Awaited<ReturnType<typeof createClient>>, org: string) {
+  const { data } = await supabase.rpc('member_display_numbers', { p_org: org })
+  return new Map(((data ?? []) as { membership_id: string; display_number: string; department_name: string | null }[]).map((r) => [r.membership_id, r]))
+}
+
+/** The caller's own member number in this church, with its department code. */
+export async function getMyOracle(supabase: Awaited<ReturnType<typeof createClient>>, membershipId: string, org?: string) {
+  if (!org) return null
+  return (await getDisplayNumbers(supabase, org)).get(membershipId)?.display_number ?? null
 }
 
 /** True for anyone who holds a role beyond the plain `member` role in this church (leaders, pastors, directors, owners…).
