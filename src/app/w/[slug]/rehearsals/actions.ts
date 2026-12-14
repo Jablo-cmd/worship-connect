@@ -1,6 +1,7 @@
 'use server'
 import { revalidatePath } from 'next/cache'
 import { rehearsalError } from '@/lib/rehearsals'
+import { parseAudiences, type AudienceRow } from '@/lib/audience'
 import { localToUtcIso } from '@/lib/tz'
 import { getWorkspace } from '@/lib/workspace'
 
@@ -20,18 +21,44 @@ export async function createRehearsal(slug: string, _prev: Result | undefined, f
   const title = text(form, 'title'); if (!title) return { error: 'Enter a title, for example Thursday practice.' }
   const { supabase, ws } = await getWorkspace(slug)
   const w = span(form, await zone(supabase, ws.organisation_id)); if (!w.starts) return { error: w.error }
-  const team = nz(text(form, 'team_id'))
-  // One database call creates the rehearsal AND invites people, so a failure cannot leave a rehearsal that nobody was invited to.
-  // "Invite now" means the chosen team, or (when no team is chosen) the whole organisation.
-  const audience = form.get('invite_team') === 'yes' ? (team ? 'team' : 'organisation') : 'none'
-  const { data, error } = await supabase.rpc('create_rehearsal', {
-    p_org: ws.organisation_id, p_team: team, p_service: nz(text(form, 'service_id')), p_title: title, p_starts: w.starts, p_ends: w.ends,
-    p_location: nz(text(form, 'location_text')), p_agenda: nz(text(form, 'agenda')), p_objectives: nz(text(form, 'objectives')), p_audience: audience,
+  const rows = parseAudiences(text(form, 'audiences') || '[]'); if (!rows) return { error: 'Choose who this rehearsal is for.' }
+  // Saving without inviting is an explicit choice (invite_mode=later). The owning team still comes from the choice so a team leader can manage it.
+  const later = text(form, 'invite_mode') === 'later'
+  const owner = nz(text(form, 'owner_team'))
+  if (!later && !rows.length) return { error: 'Choose who to invite, or choose to save without inviting.' }
+  if (!later && rows.some((r) => r.kind === 'organisation') && form.get('confirm_all') !== 'yes') return { error: 'Please confirm that everyone in the organisation should be notified.' }
+  // One database call creates the rehearsal, stores its audience AND invites the people, so a failure cannot leave a rehearsal nobody was invited to.
+  const { data, error } = await supabase.rpc('create_rehearsal_targeted', {
+    p_org: ws.organisation_id, p_team: owner, p_service: nz(text(form, 'service_id')), p_title: title, p_starts: w.starts, p_ends: w.ends,
+    p_location: nz(text(form, 'location_text')), p_agenda: nz(text(form, 'agenda')), p_objectives: nz(text(form, 'objectives')), p_audiences: later ? [] : rows,
   })
   if (error) return { error: rehearsalError(error) }
   const row = (Array.isArray(data) ? data[0] : data) as { rehearsal_id: string; invited: number } | null
   if (!row?.rehearsal_id) return { error: 'The rehearsal could not be created. Please try again.' }
   touch(slug); return { ok: true, id: row.rehearsal_id, count: row.invited }
+}
+
+/** "How many people will this reach?" Nothing is saved or sent. */
+export async function previewAudience(slug: string, owner: string | null, audiences: AudienceRow[]): Promise<{ invited?: number; sample?: string[]; error?: string }> {
+  const { supabase, ws } = await getWorkspace(slug)
+  const { data, error } = await supabase.rpc('preview_audience', { p_org: ws.organisation_id, p_team: owner, p_audiences: audiences })
+  if (error) return { error: error.code === '42501' ? 'You cannot invite that group.' : 'Could not work out who that reaches.' }
+  const r = (Array.isArray(data) ? data[0] : data) as { invited: number; sample: string[] | null } | null
+  return { invited: r?.invited ?? 0, sample: r?.sample ?? [] }
+}
+
+/** Replaces who a rehearsal is for. People added by the audience come and go with it; people invited by hand are never removed. */
+export async function setAudience(slug: string, id: string, audiences: AudienceRow[], confirmAll: boolean): Promise<Result> {
+  if (audiences.some((r) => r.kind === 'organisation') && !confirmAll) return { error: 'Please confirm that everyone in the organisation should be notified.' }
+  return rpc(slug, id, 'set_rehearsal_audience', { p_rehearsal: id, p_audiences: audiences })
+}
+
+export async function respondRehearsal(slug: string, id: string, participant: string, status: string, note: string, lateMinutes: number | null): Promise<Result> {
+  return rpc(slug, id, 'respond_rehearsal', { p_participant: participant, p_status: status, p_note: note.trim() || null, p_late_minutes: lateMinutes })
+}
+export async function nudgeRehearsal(slug: string, id: string, members: string[] | null): Promise<Result> {
+  const r = await rpc(slug, id, 'nudge_rehearsal_participants', { p_rehearsal: id, p_memberships: members })
+  return r
 }
 
 export async function updateRehearsal(slug: string, id: string, _prev: Result | undefined, form: FormData): Promise<Result> {

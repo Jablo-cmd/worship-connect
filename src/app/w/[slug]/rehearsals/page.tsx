@@ -13,12 +13,14 @@ export default async function RehearsalsPage({ params }: { params: Promise<{ slu
   const { slug } = await params
   const { supabase, ws } = await getWorkspace(slug)
   const org = ws.organisation_id
-  const [accRes, rehRes, mineRes, teamsRes, svcRes] = await Promise.all([
+  const [accRes, rehRes, mineRes, teamsRes, svcRes, peopleRes, instRes] = await Promise.all([
     supabase.rpc('my_rehearsal_access', { p_org: org }),
     supabase.from('rehearsals').select('id,title,starts_at,timezone,status,team_id,location_text').eq('organisation_id', org).order('starts_at'),
     supabase.rpc('my_rehearsals', { p_org: org }),
     supabase.from('teams').select('id,name').eq('organisation_id', org).is('archived_at', null).order('name'),
     supabase.from('services').select('id,title,starts_at').eq('organisation_id', org).in('status', ['draft', 'published']).gte('starts_at', new Date(new Date().getTime() - 86400000).toISOString()).order('starts_at').limit(30),
+    supabase.from('memberships').select('id,display_name').eq('organisation_id', org).eq('status', 'active').order('display_name').limit(500),
+    supabase.from('member_instruments').select('instrument').eq('organisation_id', org).limit(500),
   ])
   const access = ((accRes.data ?? []) as RAccess[])[0] ?? { can_view: false, can_manage_org: false, manageable_teams: [], can_record: false }
   const rows = (rehRes.data ?? []) as Row[]
@@ -55,7 +57,7 @@ export default async function RehearsalsPage({ params }: { params: Promise<{ slu
     <div className="space-y-4">
       <MusicTabs slug={slug} here="rehearsals" />
       <h1 className="text-xl font-semibold">Rehearsals</h1>
-      {manageOrg && <NewRehearsalForm slug={slug} teams={manageable} services={((svcRes.data ?? []) as { id: string; title: string; starts_at: string }[]).map((s) => ({ id: s.id, name: s.title }))} orgWide={access.can_manage_org} />}
+      {manageOrg && <NewRehearsalForm slug={slug} people={((peopleRes.data ?? []) as { id: string; display_name: string }[]).map((p) => ({ id: p.id, name: p.display_name }))} instruments={[...new Set(((instRes.data ?? []) as { instrument: string }[]).map((i) => i.instrument))].sort()} teams={manageable} services={((svcRes.data ?? []) as { id: string; title: string; starts_at: string }[]).map((s) => ({ id: s.id, name: s.title }))} orgWide={access.can_manage_org} />}
       <section aria-labelledby="h-up" className="space-y-2">
         <h2 id="h-up" className="font-semibold">Upcoming</h2>
         {upcoming.length ? list(upcoming) : <p className="rounded-xl bg-white p-4 text-sm text-slate-600 shadow">{manageOrg ? 'No upcoming rehearsals. Schedule one above.' : 'You have not been invited to any rehearsals.'}</p>}

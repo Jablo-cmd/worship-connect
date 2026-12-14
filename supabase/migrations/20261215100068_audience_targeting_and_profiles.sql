@@ -104,19 +104,24 @@ create policy rehearsal_audiences_select on public.rehearsal_audiences for selec
 create policy space_teams_select on public.space_teams for select to authenticated using (organisation_id = any ((select private.my_org_array())::uuid[]) and private.can_read_space(space_id));
 
 -- ------------------------------------------------------------------------------------------------ audience resolution and sync
-create or replace function private.resolve_audience(p_rehearsal uuid) returns setof uuid
+-- The ONE place that decides who an audience means. p_audiences is the JSON form of the rows (kind, team_id, voice_part, instrument, membership_id).
+create or replace function private.resolve_members(p_org uuid, p_audiences jsonb) returns setof uuid
 language sql stable security definer set search_path = '' as $$
-  select distinct m.id from public.rehearsals r
-  join public.rehearsal_audiences a on a.rehearsal_id = r.id
-  join public.memberships m on m.organisation_id = r.organisation_id and m.status = 'active'
-  where r.id = p_rehearsal and (
+  select distinct m.id from jsonb_to_recordset(p_audiences) as a(kind text, team_id uuid, voice_part text, instrument text, membership_id uuid)
+  join public.memberships m on m.organisation_id = p_org and m.status = 'active'
+  where (
        a.kind = 'organisation'
     or (a.kind = 'team' and exists (select 1 from public.team_memberships tm where tm.team_id = a.team_id and tm.membership_id = m.id and tm.status = 'active'))
     or (a.kind = 'voice_part' and exists (select 1 from public.member_voice_parts vp where vp.membership_id = m.id and vp.voice_part = a.voice_part)
         and (a.team_id is null or exists (select 1 from public.team_memberships tm where tm.team_id = a.team_id and tm.membership_id = m.id and tm.status = 'active')))
-    or (a.kind = 'instrument' and exists (select 1 from public.member_instruments mi where mi.membership_id = m.id and lower(mi.instrument) = lower(a.instrument))
+    or (a.kind = 'instrument' and exists (select 1 from public.member_instruments mi where mi.membership_id = m.id and lower(mi.instrument) = lower(btrim(a.instrument)))
         and (a.team_id is null or exists (select 1 from public.team_memberships tm where tm.team_id = a.team_id and tm.membership_id = m.id and tm.status = 'active')))
     or (a.kind = 'member' and a.membership_id = m.id)) $$;
+
+create or replace function private.resolve_audience(p_rehearsal uuid) returns setof uuid
+language sql stable security definer set search_path = '' as $$
+  select private.resolve_members(r.organisation_id, coalesce((select jsonb_agg(to_jsonb(a)) from public.rehearsal_audiences a where a.rehearsal_id = r.id), '[]'::jsonb))
+  from public.rehearsals r where r.id = p_rehearsal $$;
 
 -- Brings a FUTURE scheduled rehearsal's participants in line with its stored audience. Never removes manual invitations or anyone with attendance.
 create or replace function private.sync_rehearsal_audience(p_rehearsal uuid) returns void
@@ -135,10 +140,17 @@ begin
     and not exists (select 1 from public.attendance_records a where a.rehearsal_id = p_rehearsal and a.membership_id = p.membership_id);
 end $$;
 
--- Validates and stores an audience (a JSON array), checking the caller may invite each part of it, then synchronises.
-create or replace function private.apply_audiences(p_rehearsal uuid, p_org uuid, p_owner_team uuid, p_audiences jsonb) returns void
+-- The owning team (who may manage the rehearsal later): the one chosen, else the only team(s) named when everything is team-scoped, else none (organisation level).
+create or replace function private.audience_owner(p_team uuid, p_audiences jsonb) returns uuid
+language sql stable set search_path = '' as $$
+  select coalesce(p_team, case when jsonb_typeof(p_audiences) = 'array' and jsonb_array_length(p_audiences) > 0 and not exists (
+       select 1 from jsonb_to_recordset(p_audiences) as x(kind text, team_id uuid) where x.kind in ('organisation', 'member') or x.team_id is null)
+     then (select min(x.team_id::text)::uuid from jsonb_to_recordset(p_audiences) as x(kind text, team_id uuid)) end) $$;
+
+-- Shape and permission check: the caller may only invite the parts of the audience they manage.
+create or replace function private.check_audiences(p_org uuid, p_owner_team uuid, p_audiences jsonb) returns void
 language plpgsql security definer set search_path = '' as $$
-declare a record; v_me uuid := private.my_membership_id(p_org);
+declare a record;
 begin
   if p_audiences is null or jsonb_typeof(p_audiences) <> 'array' or jsonb_array_length(p_audiences) > 50 then raise exception 'invalid' using errcode = '22023'; end if;
   for a in select * from jsonb_to_recordset(p_audiences) as x(kind text, team_id uuid, voice_part text, instrument text, membership_id uuid) loop
@@ -151,6 +163,14 @@ begin
       if not private.reh_perm(p_org, p_owner_team, 'rehearsals.manage') then raise exception 'forbidden' using errcode = '42501'; end if;
     else raise exception 'invalid' using errcode = '22023'; end if;
   end loop;
+end $$;
+
+-- Validates and stores an audience (a JSON array), then synchronises.
+create or replace function private.apply_audiences(p_rehearsal uuid, p_org uuid, p_owner_team uuid, p_audiences jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_me uuid := private.my_membership_id(p_org);
+begin
+  perform private.check_audiences(p_org, p_owner_team, p_audiences);
   delete from public.rehearsal_audiences where rehearsal_id = p_rehearsal;
   insert into public.rehearsal_audiences (organisation_id, rehearsal_id, kind, team_id, voice_part, instrument, membership_id, created_by_membership_id)
   select p_org, p_rehearsal, x.kind, x.team_id, x.voice_part, nullif(btrim(x.instrument), ''), x.membership_id, v_me
@@ -159,19 +179,26 @@ begin
   perform private.write_audit(p_org, 'rehearsal.audience_set', 'rehearsal', p_rehearsal, jsonb_build_object('audiences', p_audiences));
 end $$;
 
+-- "How many people will this reach?" before anything is saved or sent. Same permission rules as creating.
+create or replace function public.preview_audience(p_org uuid, p_team uuid, p_audiences jsonb) returns table (invited integer, sample text[])
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if private.my_membership_id(p_org) is null then raise exception 'forbidden' using errcode = '42501'; end if;
+  perform private.check_audiences(p_org, private.audience_owner(p_team, p_audiences), p_audiences);
+  if not private.reh_perm(p_org, private.audience_owner(p_team, p_audiences), 'rehearsals.manage') then raise exception 'forbidden' using errcode = '42501'; end if;
+  return query select count(*)::integer, (array_agg(q.display_name order by q.display_name))[1:5]
+    from (select m.display_name from public.memberships m where m.id in (select private.resolve_members(p_org, p_audiences))) q;
+end $$;
+
 -- One call: create the rehearsal, store its audience, invite the resolved people. All or nothing.
 create or replace function public.create_rehearsal_targeted(p_org uuid, p_team uuid, p_service uuid, p_title text, p_starts timestamptz, p_ends timestamptz,
   p_location text default null, p_agenda text default null, p_objectives text default null, p_audiences jsonb default '[]'::jsonb)
 returns table (rehearsal_id uuid, invited integer)
 language plpgsql security definer set search_path = '' as $$
-declare v_id uuid; v_owner uuid := p_team; v_n integer;
+declare v_id uuid; v_owner uuid; v_n integer;
 begin
   if p_audiences is null or jsonb_typeof(p_audiences) <> 'array' then raise exception 'invalid' using errcode = '22023'; end if;
-  -- the owning team (who may manage it later): the one chosen, else the only team named, else none (organisation level)
-  if v_owner is null and jsonb_array_length(p_audiences) > 0 and not exists (
-       select 1 from jsonb_to_recordset(p_audiences) as x(kind text, team_id uuid) where x.kind in ('organisation', 'member') or x.team_id is null) then
-    select min(x.team_id::text)::uuid into v_owner from jsonb_to_recordset(p_audiences) as x(kind text, team_id uuid);
-  end if;
+  v_owner := private.audience_owner(p_team, p_audiences);
   if not private.reh_perm(p_org, v_owner, 'rehearsals.manage') then raise exception 'forbidden' using errcode = '42501'; end if;
   insert into public.rehearsals (organisation_id, team_id, service_id, title, starts_at, ends_at, location_text, agenda, objectives)
   values (p_org, v_owner, p_service, p_title, p_starts, p_ends, nullif(btrim(coalesce(p_location, '')), ''), nullif(btrim(coalesce(p_agenda, '')), ''), nullif(btrim(coalesce(p_objectives, '')), ''))
@@ -324,9 +351,9 @@ create trigger member_voice_parts_sync after insert or delete on public.member_v
 create trigger member_instruments_sync after insert or delete on public.member_instruments for each row execute function private.profile_sync();
 
 -- ------------------------------------------------------------------------------------------------ grants
-revoke execute on function private.resolve_audience(uuid), private.sync_rehearsal_audience(uuid), private.apply_audiences(uuid,uuid,uuid,jsonb), private.write_profile(uuid,uuid,text[],text,text[],text),
+revoke execute on function private.resolve_audience(uuid), private.resolve_members(uuid,jsonb), private.audience_owner(uuid,jsonb), private.check_audiences(uuid,uuid,jsonb), private.sync_rehearsal_audience(uuid), private.apply_audiences(uuid,uuid,uuid,jsonb), private.write_profile(uuid,uuid,text[],text,text[],text),
   private.sync_space_team(uuid) from public, anon, authenticated;
-revoke execute on function public.create_rehearsal_targeted(uuid,uuid,uuid,text,timestamptz,timestamptz,text,text,text,jsonb), public.set_rehearsal_audience(uuid,jsonb),
+revoke execute on function public.create_rehearsal_targeted(uuid,uuid,uuid,text,timestamptz,timestamptz,text,text,text,jsonb), public.set_rehearsal_audience(uuid,jsonb), public.preview_audience(uuid,uuid,jsonb),
   public.set_my_profile(uuid,text[],text,text[],text), public.set_member_profile(uuid,text[],text,text[],text), public.add_team_to_space(uuid,uuid), public.remove_team_from_space(uuid,uuid) from public, anon;
-grant execute on function public.create_rehearsal_targeted(uuid,uuid,uuid,text,timestamptz,timestamptz,text,text,text,jsonb), public.set_rehearsal_audience(uuid,jsonb),
+grant execute on function public.create_rehearsal_targeted(uuid,uuid,uuid,text,timestamptz,timestamptz,text,text,text,jsonb), public.set_rehearsal_audience(uuid,jsonb), public.preview_audience(uuid,uuid,jsonb),
   public.set_my_profile(uuid,text[],text,text[],text), public.set_member_profile(uuid,text[],text,text[],text), public.add_team_to_space(uuid,uuid), public.remove_team_from_space(uuid,uuid) to authenticated;

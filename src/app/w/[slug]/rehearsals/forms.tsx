@@ -2,6 +2,7 @@
 import { useActionState, useEffect, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { useKeepInput } from '@/lib/use-keep-input'
+import { AudiencePicker } from './audience-picker'
 import { ATTENDANCE, ATTENDANCE_LABEL, NOTE_KINDS, NOTE_LABEL, TASK_STATUS } from '@/lib/rehearsals'
 import { STATUS } from '@/lib/roster'
 import {
@@ -18,11 +19,11 @@ function Msg({ state }: { state?: { error?: string; ok?: boolean } }) {
   return (<>{state?.error && <p role="alert" className="text-sm text-red-700">{state.error}</p>}{state?.ok && <p role="status" className="text-sm text-green-700">Done.</p>}</>)
 }
 
-export function NewRehearsalForm({ slug, teams, services, orgWide }: { slug: string; teams: Opt[]; services: Opt[]; orgWide: boolean }) {
-  const [teamSel, setTeamSel] = useState<string>(orgWide ? "" : teams[0]?.id ?? "")
+export function NewRehearsalForm({ slug, teams, services, people, instruments, orgWide }: { slug: string; teams: Opt[]; services: Opt[]; people: Opt[]; instruments: string[]; orgWide: boolean }) {
   const router = useRouter()
   const [state, action] = useActionState(createRehearsal.bind(null, slug), undefined)
   const { onSubmit, pending } = useKeepInput(action)
+  const [mode, setMode] = useState<'now' | 'later'>('now')
   useEffect(() => { if (state?.ok && state.id) router.push(`/w/${slug}/rehearsals/${state.id}`) }, [state, router, slug])
   return (
     <details className="rounded-xl bg-white p-4 shadow">
@@ -30,15 +31,19 @@ export function NewRehearsalForm({ slug, teams, services, orgWide }: { slug: str
       <form onSubmit={onSubmit} className="mt-3 space-y-3">
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="text-sm sm:col-span-3">Title<input name="title" required maxLength={200} className={input} placeholder="e.g. Thursday choir practice" /></label>
-          <label className="text-sm">Starts (church time)<input name="starts_local" type="datetime-local" required className={input} /></label>
+          <label className="text-sm">Starts (local time)<input name="starts_local" type="datetime-local" required className={input} /></label>
           <label className="text-sm">Length (hours)<input name="duration_hours" type="number" step="0.25" min="0.25" max="12" defaultValue="2" className={input} /></label>
           <label className="text-sm">Where<input name="location_text" maxLength={200} className={input} placeholder="e.g. Church hall" /></label>
-          <label className="text-sm">Team<select name="team_id" value={teamSel} onChange={(e) => setTeamSel(e.target.value)} className={input}>{orgWide && <option value="">(whole organisation)</option>}{teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
-          <label className="text-sm">Preparing for<select name="service_id" defaultValue="" className={input}><option value="">(no service)</option>{services.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+          <label className="text-sm sm:col-span-3">Preparing for<select name="service_id" defaultValue="" className={input}><option value="">(no service or performance)</option>{services.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
         </div>
         <label className="block text-sm">Agenda<textarea name="agenda" maxLength={4000} rows={2} className={input} /></label>
         <label className="block text-sm">What do we want to achieve?<textarea name="objectives" maxLength={2000} rows={2} className={input} /></label>
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="invite_team" value="yes" defaultChecked /> <span data-testid="invite-label">{teamSel ? 'Invite the whole team now' : 'Invite everyone now'}</span></label>
+        <fieldset className="flex flex-wrap gap-4 text-sm">
+          <legend className="sr-only">When to invite</legend>
+          <label className="flex items-center gap-2"><input type="radio" name="invite_mode" value="now" checked={mode === 'now'} onChange={() => setMode('now')} /> Invite people now</label>
+          <label className="flex items-center gap-2"><input type="radio" name="invite_mode" value="later" checked={mode === 'later'} onChange={() => setMode('later')} data-testid="invite-later" /> Save without inviting</label>
+        </fieldset>
+        <AudiencePicker slug={slug} teams={teams} people={people} instruments={instruments} canOrg={orgWide} />
         {state?.error && <p role="alert" className="text-sm text-red-700">{state.error}</p>}
         <button disabled={pending} className={btn}>Create rehearsal</button>
       </form>

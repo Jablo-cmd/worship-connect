@@ -195,5 +195,20 @@ select throws_ok($$ select public.add_team_to_space(pg_temp.sid('space'), 'ec000
 select pg_temp.as_user('01');
 select throws_ok($$ select public.add_team_to_space(pg_temp.sid('space'), 'ec000000-0000-4000-8000-0000000000ff') $$, '42501', null, 'AT-56b nor a team from nowhere');
 
+-- ------------------------------------------------------------------ previewing who a choice would reach (nothing is saved or sent)
+select pg_temp.as_user('04');
+select is((select invited from public.preview_audience('bc000000-0000-4000-8000-000000000001', null, '[{"kind":"organisation"}]'::jsonb)), 7, 'AT-60 a director can see that "everyone" means 7 people before sending');
+select is((select invited from public.preview_audience('bc000000-0000-4000-8000-000000000001', null, '[{"kind":"team","team_id":"ec000000-0000-4000-8000-000000000001"},{"kind":"team","team_id":"ec000000-0000-4000-8000-000000000002"}]'::jsonb)), 4, 'AT-60b and that two overlapping teams mean 4, not 5');
+select is((select sample from public.preview_audience('bc000000-0000-4000-8000-000000000001', null, '[{"kind":"voice_part","voice_part":"soprano"}]'::jsonb)), array['Grace Singer'], 'AT-60c with a few names');
+select is((select invited from public.preview_audience('bc000000-0000-4000-8000-000000000001', null, '[]'::jsonb)), 0, 'AT-60d and 0 when nobody is chosen');
+select pg_temp.as_user('07');
+select throws_ok($$ select * from public.preview_audience('bc000000-0000-4000-8000-000000000001', null, '[{"kind":"organisation"}]'::jsonb) $$, '42501', null, 'AT-61 a team leader cannot even preview an audience they could not send to');
+select pg_temp.as_user('06');
+select throws_ok($$ select * from public.preview_audience('bc000000-0000-4000-8000-000000000001', null, '[]'::jsonb) $$, '42501', null, 'AT-61b nor can a plain member');
+select pg_temp.as_user('09');
+select throws_ok($$ select * from public.preview_audience('bc000000-0000-4000-8000-000000000001', null, '[]'::jsonb) $$, '42501', null, 'AT-61c nor another organisation');
+reset role;
+select is((select count(*) from public.rehearsals where organisation_id = 'bc000000-0000-4000-8000-000000000001' and title = 'preview'), 0::bigint, 'AT-62 previewing creates nothing');
+
 select * from finish();
 rollback;
