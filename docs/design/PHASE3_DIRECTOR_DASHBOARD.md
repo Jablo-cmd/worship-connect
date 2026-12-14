@@ -38,3 +38,6 @@ Medium (≈3–4 days): migration + pgTAP (1.5d), page and components (1.5d), br
 
 ## 7. Risks
 Aggregates over attendance must exclude cancelled rehearsals; "required" semantics must be defined (default: everyone invited is required unless `required=false`); privacy — attendance of individuals is visible to managers only, never to peers.
+
+## Implementation note (core delivery)
+Built at `/w/[slug]/director` using the read RPCs of M-069 (D-065): at-a-glance counters, next rehearsal, upcoming with reply counts, alerts (declines, reconfirm, running late, unrecorded attendance, repeated absence), recent and cancelled rehearsals, team participation, quick actions. Non-responder reminders and attendance corrections live on the rehearsal page.

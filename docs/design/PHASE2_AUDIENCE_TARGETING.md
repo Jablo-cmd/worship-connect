@@ -31,3 +31,6 @@ Policy-recursion in section/audience policies (use SECURITY DEFINER helpers as e
 
 ## 8. Complexity
 Large (≈2 weeks): schema + pgTAP 4d, RPCs + sync triggers 4d, UI 3d, tests/rollout 2d. Depends on Phase 1 (done); Phase 3 benefits.
+
+## Implementation note (core delivery)
+As built (M-068): sections are voice parts (enum) and instrument names on the member, optionally scoped by team, rather than a separate `sections` table. See DECISIONS D-063. Audience rows, sync policy and spaces following teams are implemented as designed (D-061, D-062).

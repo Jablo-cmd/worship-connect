@@ -210,5 +210,42 @@ select throws_ok($$ select * from public.preview_audience('bc000000-0000-4000-80
 reset role;
 select is((select count(*) from public.rehearsals where organisation_id = 'bc000000-0000-4000-8000-000000000001' and title = 'preview'), 0::bigint, 'AT-62 previewing creates nothing');
 
+
+-- ------------------------------------------------------------------ hardening checks added after deliberate-sabotage runs (scripts/local-stack/mutate.sh)
+reset role;
+-- the sync function itself (not only its triggers) never touches a finished rehearsal
+insert into public.team_memberships (organisation_id, team_id, membership_id) values ('bc000000-0000-4000-8000-000000000001', 'ec000000-0000-4000-8000-000000000002', 'cc000000-0000-4000-8000-000000000001');
+alter table public.team_memberships disable trigger team_memberships_sync;
+select private.sync_rehearsal_audience(id) from public.rehearsals where title = 'Last week';
+alter table public.team_memberships enable trigger team_memberships_sync;
+select is((select count(*) from public.rehearsal_participants p join public.rehearsals r on r.id = p.rehearsal_id where r.title = 'Last week'), 0::bigint, 'AT-70 a direct sync of a finished rehearsal changes nothing (history is kept)');
+delete from public.team_memberships where team_id = 'ec000000-0000-4000-8000-000000000002' and membership_id = 'cc000000-0000-4000-8000-000000000001';
+-- a team leader editing the audience of their OWN team's rehearsal cannot widen it beyond their authority
+set local role authenticated; select pg_temp.as_user('07');
+insert into _s select 'tlead', rehearsal_id from public.create_rehearsal_targeted('bc000000-0000-4000-8000-000000000001', 'ec000000-0000-4000-8000-000000000001', null, 'Leader practice', now() + interval '3 days', now() + interval '3 days 2 hours', null, null, null, '[{"kind":"team","team_id":"ec000000-0000-4000-8000-000000000001"}]'::jsonb);
+select throws_ok($$ select public.set_rehearsal_audience(pg_temp.sid('tlead'), '[{"kind":"organisation"}]'::jsonb) $$, '42501', null, 'AT-74 a team leader cannot widen their team rehearsal to the whole organisation');
+select throws_ok($$ select public.set_rehearsal_audience(pg_temp.sid('tlead'), '[{"kind":"voice_part","voice_part":"alto"}]'::jsonb) $$, '42501', null, 'AT-74b nor to a voice part across the whole organisation');
+select throws_ok($$ select public.set_rehearsal_audience(pg_temp.sid('tlead'), '[{"kind":"team","team_id":"ec000000-0000-4000-8000-000000000002"}]'::jsonb) $$, '42501', null, 'AT-74c nor to a team they do not lead');
+select lives_ok($$ select public.set_rehearsal_audience(pg_temp.sid('tlead'), '[{"kind":"voice_part","voice_part":"alto","team_id":"ec000000-0000-4000-8000-000000000001"}]'::jsonb) $$, 'AT-74d but may narrow it to a part of their own team');
+reset role;
+-- who can read which link rows
+set local role authenticated; select pg_temp.as_user('09');
+select is((select count(*) from public.space_teams), 0::bigint, 'AT-71 another organisation reads no space/team links');
+select is((select count(*) from public.rehearsal_audiences), 0::bigint, 'AT-71b nor any audience definitions');
+select is((select count(*) from public.member_voice_parts), 0::bigint, 'AT-71c nor any voice parts');
+reset role;
+-- privileges are exactly as designed: read-only tables, no anonymous or private-function access (a wrong GRANT must fail even if RLS would still hold)
+select is(has_table_privilege('authenticated', 'public.rehearsal_audiences', 'insert,update,delete'), false, 'AT-72 clients cannot write audience definitions');
+select is(has_table_privilege('authenticated', 'public.member_voice_parts', 'insert,update,delete'), false, 'AT-72b nor voice parts');
+select is(has_table_privilege('authenticated', 'public.member_instruments', 'insert,update,delete'), false, 'AT-72c nor instruments');
+select is(has_table_privilege('authenticated', 'public.space_teams', 'insert,update,delete'), false, 'AT-72d nor space/team links');
+select is(has_table_privilege('anon', 'public.rehearsal_audiences', 'select,insert,update,delete'), false, 'AT-72e anonymous users have no access to audiences');
+select is(has_table_privilege('anon', 'public.member_voice_parts', 'select,insert,update,delete'), false, 'AT-72f nor to voice parts');
+select is(has_function_privilege('anon', 'public.set_my_profile(uuid,text[],text,text[],text)', 'execute'), false, 'AT-73 anonymous users cannot call set_my_profile');
+select is(has_function_privilege('anon', 'public.create_rehearsal_targeted(uuid,uuid,uuid,text,timestamptz,timestamptz,text,text,text,jsonb)', 'execute'), false, 'AT-73b nor create_rehearsal_targeted');
+select is(has_function_privilege('authenticated', 'private.resolve_members(uuid,jsonb)', 'execute'), false, 'AT-73c signed-in users cannot call the private audience resolver directly');
+select is(has_function_privilege('authenticated', 'private.sync_rehearsal_audience(uuid)', 'execute'), false, 'AT-73d nor force a sync');
+select is(has_function_privilege('authenticated', 'private.check_audiences(uuid,uuid,jsonb)', 'execute'), false, 'AT-73e nor the audience permission check');
+
 select * from finish();
 rollback;

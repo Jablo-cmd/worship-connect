@@ -199,5 +199,11 @@ select throws_ok($$ select public.mark_all_notifications_read('bc000000-0000-400
 select pg_temp.as_user('04');
 select throws_ok($$ select public.mark_all_notifications_read('bc000000-0000-4000-8000-000000000002') $$, '42501', null, 'NT-71 nor can a member reach into another organisation');
 
+
+-- privileges: notifications are written by triggers only; signed-in users can read their own rows and change nothing but read state
+select is(has_table_privilege('authenticated', 'public.notifications', 'insert,delete'), false, 'NOT-90 clients cannot insert or delete notifications');
+select is(has_table_privilege('anon', 'public.notifications', 'select,insert,update,delete'), false, 'NOT-90b anonymous users have no access to notifications');
+select is(has_function_privilege('authenticated', 'private.notify(uuid,uuid,text,text,text,uuid,uuid,text)', 'execute'), false, 'NOT-90c clients cannot call the notify function');
+
 select * from finish();
 rollback;
