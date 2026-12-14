@@ -51,8 +51,8 @@ export function NewRehearsalForm({ slug, teams, services, people, instruments, o
   )
 }
 
-export function HeaderForm({ slug, id, title, startsLocal, hours, location, agenda, objectives, serviceId, services }:
-  { slug: string; id: string; title: string; startsLocal: string; hours: number; location: string; agenda: string; objectives: string; serviceId: string; services: Opt[] }) {
+export function HeaderForm({ slug, id, title, startsLocal, hours, location, agenda, objectives, serviceId, services, instructions = '' }:
+  { slug: string; id: string; title: string; startsLocal: string; hours: number; location: string; agenda: string; objectives: string; serviceId: string; services: Opt[]; instructions?: string }) {
   const [state, action] = useActionState(updateRehearsal.bind(null, slug, id), undefined)
   const { onSubmit, pending } = useKeepInput(action)
   return (
@@ -68,6 +68,7 @@ export function HeaderForm({ slug, id, title, startsLocal, hours, location, agen
         </div>
         <label className="block text-sm">Agenda<textarea name="agenda" maxLength={4000} rows={3} defaultValue={agenda} className={input} /></label>
         <label className="block text-sm">What do we want to achieve?<textarea name="objectives" maxLength={2000} rows={2} defaultValue={objectives} className={input} /></label>
+        <label className="block text-sm">Instructions for members (what to bring, prepare, wear)<textarea name="instructions" maxLength={2000} rows={2} defaultValue={instructions} className={input} /></label>
         <Msg state={state} />
         <button disabled={pending} className={btn}>Save</button>
       </form>

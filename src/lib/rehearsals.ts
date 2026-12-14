@@ -9,7 +9,7 @@ export const TASK_STATUS: Record<string, { text: string; cls: string }> = {
 
 export type Rehearsal = {
   id: string; team_id: string | null; service_id: string | null; title: string; starts_at: string; ends_at: string; timezone: string; location_text: string | null
-  status: string; agenda: string | null; objectives: string | null; cancel_reason: string | null
+  status: string; agenda: string | null; objectives: string | null; instructions: string | null; cancel_reason: string | null; rescheduled_at: string | null
 }
 export type RAccess = { can_view: boolean; can_manage_org: boolean; manageable_teams: string[]; can_record: boolean }
 export type MyRehearsal = { rehearsal_id: string; participant_id: string; title: string; starts_at: string; ends_at: string; timezone: string; location_text: string | null; status: string; team_name: string | null; response_status: string; song_count: number; needs_reconfirmation: boolean }
@@ -19,7 +19,8 @@ export type SummaryRow = { membership_id: string; display_name: string; rehearsa
 export function rehearsalError(e: { message: string; code?: string }): string {
   if (e.message.includes('rehearsal_songs_rehearsal_id_song_id_key')) return 'That song is already in the plan.'
   if (e.message.includes('invalid_state')) return 'Not possible right now. Attendance can be recorded once a rehearsal has started, and cancelled rehearsals are locked.'
-  if (e.code === '22023') return 'Choose who to invite: a team, or the whole organisation.'
+  if (e.code === '22023') return 'Check who the rehearsal is for: choose a team, a part, people, or the whole organisation.'
+  if (e.code === 'PGRST202') return 'This feature is not available yet. Please try again later.'
   if (e.code === '23503') return 'The linked service could not be found.'
   if (e.code === '42501') return 'You do not have permission to do that, or the rehearsal is locked (cancelled or completed).'
   if (e.code === '23505') return 'That already exists.'

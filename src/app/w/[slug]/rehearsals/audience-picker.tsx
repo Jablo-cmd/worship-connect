@@ -25,7 +25,7 @@ export function AudiencePicker({ slug, teams, people, instruments, canOrg, initi
   const key = JSON.stringify(rows)
   useEffect(() => { onRows?.(rows, pick.everyone, confirmed) }, [key, pick.everyone, confirmed]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
-    if (!rows.length) { setPreview({ invited: 0, sample: [] }); return }
+    if (!rows.length) return
     let live = true
     const t = setTimeout(async () => { const r = await previewAudience(slug, owner, rows); if (live) setPreview(r) }, 250)
     return () => { live = false; clearTimeout(t) }
@@ -61,7 +61,7 @@ export function AudiencePicker({ slug, teams, people, instruments, canOrg, initi
         <div className="mt-2 max-h-40 space-y-1 overflow-y-auto">{shown.map((p) => <label key={p.id} className={chip}><input type="checkbox" checked={pick.people.includes(p.id)} onChange={() => toggle('people', p.id)} /> {p.name}</label>)}</div>
       </details>
       <p role="status" aria-live="polite" data-testid="audience-preview" className="rounded bg-indigo-50 p-2 text-sm text-indigo-900">
-        {preview?.error ? preview.error : preview == null ? 'Working out who this reaches…' : preview.invited === 0 ? 'Nobody is selected yet.' :
+        {!rows.length ? 'Nobody is selected yet.' : preview?.error ? preview.error : preview == null ? 'Working out who this reaches…' : preview.invited === 0 ? 'Nobody is selected yet.' :
           <><strong>{preview.invited}</strong> {preview.invited === 1 ? 'person' : 'people'} will be invited{preview.sample?.length ? <> (for example {preview.sample.slice(0, 3).join(', ')}{(preview.invited ?? 0) > 3 ? '…' : ''})</> : null}.</>}
       </p>
       {pick.everyone && (

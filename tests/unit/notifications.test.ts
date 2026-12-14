@@ -10,7 +10,7 @@ describe('notification helpers', () => {
     expect(notificationHref('choir', { rehearsal_id: null, announcement_id: 'a1' })).toBe('/w/choir')
   })
   it('has a label for every kind the database can write, and a safe fallback', () => {
-    const dbKinds = ['rehearsal_invited', 'rehearsal_series', 'rehearsal_time_changed', 'rehearsal_venue_changed', 'rehearsal_changed', 'rehearsal_cancelled', 'rehearsal_restored', 'rehearsal_removed', 'announcement']
+    const dbKinds = ['rehearsal_invited', 'rehearsal_series', 'rehearsal_time_changed', 'rehearsal_venue_changed', 'rehearsal_changed', 'rehearsal_cancelled', 'rehearsal_restored', 'rehearsal_removed', 'rehearsal_reminder', 'rehearsal_nudge', 'announcement']
     for (const k of dbKinds) expect(NOTIFICATION_KIND[k]).toBeDefined()
     expect(Object.keys(NOTIFICATION_KIND).sort()).toEqual([...dbKinds].sort())
     expect(kindOf('something_new').label).toBe('Notification')

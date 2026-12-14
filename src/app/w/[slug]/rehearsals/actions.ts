@@ -65,7 +65,7 @@ export async function updateRehearsal(slug: string, id: string, _prev: Result | 
   const title = text(form, 'title'); if (!title) return { error: 'Enter a title.' }
   const { supabase, ws } = await getWorkspace(slug)
   const w = span(form, await zone(supabase, ws.organisation_id)); if (!w.starts) return { error: w.error }
-  const { data, error } = await supabase.from('rehearsals').update({ title, starts_at: w.starts, ends_at: w.ends, location_text: nz(text(form, 'location_text')), agenda: nz(text(form, 'agenda')), objectives: nz(text(form, 'objectives')), service_id: nz(text(form, 'service_id')) }).eq('id', id).select('id')
+  const { data, error } = await supabase.from('rehearsals').update({ title, starts_at: w.starts, ends_at: w.ends, location_text: nz(text(form, 'location_text')), agenda: nz(text(form, 'agenda')), objectives: nz(text(form, 'objectives')), instructions: nz(text(form, 'instructions')), service_id: nz(text(form, 'service_id')) }).eq('id', id).select('id')
   if (error) return { error: rehearsalError(error) }
   if (!data?.length) return { error: 'You do not have permission to do that, or the rehearsal is locked.' }
   touch(slug, id); return { ok: true }

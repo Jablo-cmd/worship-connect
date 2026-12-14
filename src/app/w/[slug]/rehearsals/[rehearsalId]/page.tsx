@@ -6,9 +6,12 @@ import { STATUS } from '@/lib/roster'
 import { ATTENDANCE_LABEL, NOTE_LABEL, TASK_STATUS, type RAccess, type Rehearsal } from '@/lib/rehearsals'
 import { LyricsView } from '@/components/lyrics-view'
 import type { LyricRow } from '@/lib/rights'
-import { ActionsBar, AddSongForm, CloseTaskButton, HeaderForm, InvitePanel, MarkAllPresent, NoteForm, ParticipantRow, ResolveButton, RsvpButtons, SongRow, TaskForm } from '../forms'
+import { AudienceEditor, NonResponders, RespondPanel, type NonResponder } from '../detail-panels'
+import { ActionsBar, AddSongForm, CloseTaskButton, HeaderForm, InvitePanel, MarkAllPresent, NoteForm, ParticipantRow, ResolveButton, SongRow, TaskForm } from '../forms'
 
-type Part = { id: string; membership_id: string; response_status: string; required: boolean }
+type Part = { id: string; membership_id: string; response_status: string; required: boolean; needs_reconfirmation?: boolean; response_note?: string | null; running_late_minutes?: number | null; added_via?: string }
+type Correction = { membership_id: string; display_name: string; old_status: string | null; new_status: string; changed_by: string; at: string }
+type AudRow = { kind: string; team_id: string | null; voice_part: string | null; instrument: string | null; membership_id: string | null }
 type Note = { id: string; kind: string; body: string; status: string; visibility: string; song_id: string | null; author_membership_id: string | null; created_at: string }
 type Task = { id: string; title: string; description: string | null; due_at: string | null; status: string; song_id: string | null }
 type Assignee = { task_id: string; membership_id: string; status: string }
@@ -17,7 +20,7 @@ export default async function RehearsalPage({ params }: { params: Promise<{ slug
   const { slug, rehearsalId: id } = await params
   const { supabase, ws } = await getWorkspace(slug)
   const org = ws.organisation_id
-  const { data: rdata } = await supabase.from('rehearsals').select('id,team_id,service_id,title,starts_at,ends_at,timezone,location_text,status,agenda,objectives,cancel_reason').eq('id', id).maybeSingle()
+  const { data: rdata } = await supabase.from('rehearsals').select('id,team_id,service_id,title,starts_at,ends_at,timezone,location_text,status,agenda,objectives,instructions,cancel_reason,rescheduled_at').eq('id', id).maybeSingle()
   const r = rdata as Rehearsal | null
   if (!r) notFound()
   const me = await getMyMembership(supabase, org)
@@ -25,7 +28,7 @@ export default async function RehearsalPage({ params }: { params: Promise<{ slug
   const [accRes, songsRes, partsRes, notesRes, attRes, tasksRes, asgRes, libRes, peopleRes, svcRes, teamRes, linkedRes] = await Promise.all([
     supabase.rpc('my_rehearsal_access', { p_org: org }),
     supabase.from('rehearsal_songs').select('id,position,song_id,focus_notes,planned_minutes').eq('rehearsal_id', id).order('position'),
-    supabase.from('rehearsal_participants').select('id,membership_id,response_status,required,needs_reconfirmation').eq('rehearsal_id', id),
+    supabase.from('rehearsal_participants').select('id,membership_id,response_status,required,needs_reconfirmation,response_note,running_late_minutes,added_via').eq('rehearsal_id', id),
     supabase.from('rehearsal_notes').select('id,kind,body,status,visibility,song_id,author_membership_id,created_at').eq('rehearsal_id', id).order('created_at', { ascending: false }),
     supabase.from('attendance_records').select('membership_id,status').eq('rehearsal_id', id),
     supabase.from('tasks').select('id,title,description,due_at,status,song_id').eq('rehearsal_id', id).order('created_at'),
@@ -39,6 +42,18 @@ export default async function RehearsalPage({ params }: { params: Promise<{ slug
   const access = ((accRes.data ?? []) as RAccess[])[0] ?? { can_view: false, can_manage_org: false, manageable_teams: [], can_record: false }
   const leader = access.can_manage_org || (!!r.team_id && access.manageable_teams.includes(r.team_id))
   const open = r.status === 'scheduled'
+  const [audRes, nonRes, corrRes, allTeamsRes, instRes] = await Promise.all([
+    leader ? supabase.from('rehearsal_audiences').select('kind,team_id,voice_part,instrument,membership_id').eq('rehearsal_id', id) : Promise.resolve({ data: [] }),
+    leader && open ? supabase.rpc('rehearsal_non_responders', { p_rehearsal: id }) : Promise.resolve({ data: [] }),
+    leader && access.can_record ? supabase.rpc('attendance_corrections', { p_rehearsal: id }) : Promise.resolve({ data: [] }),
+    leader ? supabase.from('teams').select('id,name').eq('organisation_id', org).is('archived_at', null).order('name') : Promise.resolve({ data: [] }),
+    leader ? supabase.from('member_instruments').select('instrument').eq('organisation_id', org).limit(500) : Promise.resolve({ data: [] }),
+  ])
+  const audRows = ((audRes.data ?? []) as AudRow[]).map((a) => ({ kind: a.kind, ...(a.team_id ? { team_id: a.team_id } : {}), ...(a.voice_part ? { voice_part: a.voice_part } : {}), ...(a.instrument ? { instrument: a.instrument } : {}), ...(a.membership_id ? { membership_id: a.membership_id } : {}) })) as import('@/lib/audience').AudienceRow[]
+  const nonResponders = ((nonRes.data ?? []) as NonResponder[])
+  const corrections = ((corrRes.data ?? []) as Correction[]).filter((c) => c.old_status !== null)
+  const allTeams = ((allTeamsRes.data ?? []) as { id: string; name: string }[]).filter((t) => access.can_manage_org || access.manageable_teams.includes(t.id))
+  const instrumentNames = [...new Set(((instRes.data ?? []) as { instrument: string }[]).map((i) => i.instrument))].sort()
   const parts = (partsRes.data ?? []) as Part[]
   const people = (peopleRes.data ?? []) as { id: string; display_name: string }[]
   const names = new Map(people.map((p) => [p.id, p.display_name]))
@@ -77,16 +92,18 @@ export default async function RehearsalPage({ params }: { params: Promise<{ slug
         <section aria-label="Your reply" className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50 p-4">
           <h2 className="font-semibold">Will you be there?</h2>
           <p className="text-sm">Your answer: <span className={`rounded px-2 py-0.5 text-xs ${STATUS[myPart.response_status].cls}`}>{STATUS[myPart.response_status].text}</span> <span className="text-slate-600">Until you answer, your leader does not count you as coming.</span></p>
-          <RsvpButtons slug={slug} id={id} participant={myPart.id} status={myPart.response_status} reconfirm={!!(myPart as { needs_reconfirmation?: boolean }).needs_reconfirmation} />
+          <RespondPanel slug={slug} id={id} participant={myPart.id} status={myPart.response_status} reconfirm={!!myPart.needs_reconfirmation} note={myPart.response_note ?? ''} late={myPart.running_late_minutes ?? null} />
         </section>
       )}
 
       {leader && <ActionsBar slug={slug} id={id} status={r.status} linkedService={!!r.service_id} />}
-      {leader && open && <HeaderForm slug={slug} id={id} title={r.title} startsLocal={toLocalInput(r.starts_at, r.timezone)} hours={hours} location={r.location_text ?? ''} agenda={r.agenda ?? ''} objectives={r.objectives ?? ''} serviceId={r.service_id ?? ''} services={services} />}
+      {leader && open && <HeaderForm slug={slug} id={id} title={r.title} startsLocal={toLocalInput(r.starts_at, r.timezone)} hours={hours} location={r.location_text ?? ''} agenda={r.agenda ?? ''} objectives={r.objectives ?? ''} serviceId={r.service_id ?? ''} services={services} instructions={r.instructions ?? ''} />}
+      {leader && open && <AudienceEditor slug={slug} id={id} teams={allTeams} people={people.map((p) => ({ id: p.id, name: p.display_name }))} instruments={instrumentNames} orgWide={access.can_manage_org} rows={audRows} />}
 
-      {(r.agenda || r.objectives) && (
+      {(r.agenda || r.objectives || r.instructions) && (
         <section className="space-y-2 rounded-xl bg-white p-4 shadow">
           {r.objectives && <div><h2 className="font-semibold">What we want to achieve</h2><p className="whitespace-pre-line text-sm text-slate-700">{r.objectives}</p></div>}
+          {r.instructions && <div data-testid="instructions"><h2 className="font-semibold">Instructions</h2><p className="whitespace-pre-line text-sm text-slate-700">{r.instructions}</p></div>}
           {r.agenda && <div><h2 className="font-semibold">Agenda</h2><p className="whitespace-pre-line text-sm text-slate-700">{r.agenda}</p></div>}
         </section>
       )}
@@ -102,7 +119,9 @@ export default async function RehearsalPage({ params }: { params: Promise<{ slug
 
       <section aria-labelledby="h-people" className="space-y-2 rounded-xl bg-white p-4 shadow">
         <h2 id="h-people" className="font-semibold">People ({parts.length})</h2>
+        {leader && !!r.rescheduled_at && <p className="text-xs text-amber-800">Moved since first scheduled.</p>}
         {leader && parts.length > 0 && <p className="text-sm text-slate-700"><span className="text-green-800">{counts.accepted} coming</span> · <span className="text-amber-800">{counts.pending} not replied</span> · <span className="text-red-800">{counts.declined} can&apos;t come</span></p>}
+        {leader && open && <NonResponders slug={slug} id={id} rows={nonResponders} />}
         {canRecord && <MarkAllPresent slug={slug} id={id} />}
         {!parts.length && <p className="text-sm text-slate-600">Nobody invited yet.</p>}
         <ul className="divide-y divide-slate-100">
@@ -110,6 +129,10 @@ export default async function RehearsalPage({ params }: { params: Promise<{ slug
         </ul>
         {!leader && myPart && att.get(myPart.membership_id) && <p className="text-sm text-slate-700">Your attendance: <strong>{ATTENDANCE_LABEL[att.get(myPart.membership_id)!]}</strong></p>}
         {leader && open && <InvitePanel slug={slug} id={id} hasTeam={!!r.team_id} candidates={candidates} />}
+        {leader && corrections.length > 0 && (
+          <details data-testid="corrections"><summary className="cursor-pointer text-sm text-indigo-700">Attendance changes ({corrections.length})</summary>
+            <ul className="mt-2 space-y-1 text-xs text-slate-700">{corrections.map((c, i) => <li key={i}>{c.display_name}: {ATTENDANCE_LABEL[c.old_status ?? ''] ?? c.old_status} &rarr; {ATTENDANCE_LABEL[c.new_status] ?? c.new_status} by {c.changed_by}, {fmtWhen(c.at, r.timezone)}</li>)}</ul></details>
+        )}
         {leader && !started && <p className="text-xs text-slate-500">Attendance can be recorded once the rehearsal has started.</p>}
       </section>
 

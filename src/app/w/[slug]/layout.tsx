@@ -37,6 +37,7 @@ export default async function WorkspaceLayout({ children, params }: { children: 
           <Link href={`/w/${slug}/schedule`} className={link}>When I serve</Link>
           <Link href={`/w/${slug}/me`} className={link}>My details</Link>
           {leader && <>
+            <Link href={`/w/${slug}/director`} className={link}>Director</Link>
             <Link href={`/w/${slug}/directory`} className={link}>Contact list</Link>
             <Link href={`/w/${slug}/teams`} className={link}>Teams</Link>
             <Link href={`/w/${slug}/members`} className={link}>People</Link>

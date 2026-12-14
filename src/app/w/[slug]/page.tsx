@@ -52,6 +52,8 @@ export default async function WorkspaceHome({ params }: { params: Promise<{ slug
   const upcoming = [...latest.values()].sort((a, b) => a.starts_at.localeCompare(b.starts_at)).slice(0, 3)
   const mySchedule = (((await supabase.rpc('my_schedule', { p_org: org })).data ?? []) as ScheduleRow[]).filter((r) => r.service_status !== 'cancelled')
   const myRehearsals = (((await supabase.rpc('my_rehearsals', { p_org: org })).data ?? []) as MyRehearsal[])
+  const dirAcc = (((await supabase.rpc('my_rehearsal_access', { p_org: org })).data ?? []) as { can_manage_org: boolean; manageable_teams: string[] }[])[0]
+  const isDirector = !!dirAcc && (dirAcc.can_manage_org || dirAcc.manageable_teams.length > 0)
   const myTasks = (((await supabase.rpc('my_tasks', { p_org: org })).data ?? []) as MyTask[])
   const waitingReply = mySchedule.filter((r) => r.response_status === 'pending').length + myRehearsals.filter((r) => r.status === 'scheduled' && (r.response_status === 'pending' || r.needs_reconfirmation)).length
   const myAtt = ((await supabase.rpc('my_attendance', { p_org: org, p_since: new Date(new Date().getTime() - 90 * 86400000).toISOString().slice(0, 10) })).data ?? []) as ScoreRow[]
@@ -126,6 +128,8 @@ export default async function WorkspaceHome({ params }: { params: Promise<{ slug
           ))}
         </ul>
       </section>
+
+      {isDirector && <Link href={`/w/${slug}/director`} data-testid="home-director" className="block rounded-xl border border-indigo-200 bg-indigo-50 p-4 text-sm"><strong>Director dashboard</strong> — replies, attendance and what needs your attention &rarr;</Link>}
 
       {myAtt[0] && myAtt[0].rehearsals > 0 && <MyAttendanceCard row={myAtt[0]} days={90} />}
 

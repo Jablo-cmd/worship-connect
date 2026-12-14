@@ -23,3 +23,19 @@ export async function saveProfile(slug: string, _prev: MeResult | undefined, for
   revalidatePath(`/w/${slug}`, 'layout')
   return { ok: true }
 }
+
+/** Voice parts and instruments: what the director uses to invite "the altos" or "the drummers". Saved through set_my_profile (M-068). */
+export async function saveMusicProfile(slug: string, _prev: MeResult | undefined, form: FormData): Promise<MeResult> {
+  const voice = form.getAll('voice').map(String).filter(Boolean)
+  const primaryVoice = String(form.get('primary_voice') ?? '') || null
+  const instruments = [...new Set(String(form.get('instruments') ?? '').split(',').map((s) => s.trim()).filter(Boolean))].slice(0, 12)
+  if (instruments.some((i) => i.length > 60)) return { error: 'Each instrument name can be up to 60 characters.' }
+  const primaryInst = String(form.get('primary_instrument') ?? '').trim() || null
+  if (primaryVoice && !voice.includes(primaryVoice)) return { error: 'Your main voice part must be one of the parts you ticked.' }
+  if (primaryInst && !instruments.some((i) => i.toLowerCase() === primaryInst.toLowerCase())) return { error: 'Your main instrument must be one of the instruments you listed.' }
+  const { supabase, ws } = await getWorkspace(slug)
+  const { error } = await supabase.rpc('set_my_profile', { p_org: ws.organisation_id, p_voice_parts: voice, p_primary_voice: primaryVoice, p_instruments: instruments, p_primary_instrument: primaryInst })
+  if (error) return { error: error.code === 'PGRST202' ? 'This is not available yet. Please try again later.' : friendlyError(error) }
+  revalidatePath(`/w/${slug}`, 'layout')
+  return { ok: true }
+}

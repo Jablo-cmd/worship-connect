@@ -12,6 +12,8 @@ export const NOTIFICATION_KIND: Record<string, { icon: string; label: string }> 
   rehearsal_cancelled: { icon: '🚫', label: 'Cancelled' },
   rehearsal_restored: { icon: '✅', label: 'Back on' },
   rehearsal_removed: { icon: '➖', label: 'Removed' },
+  rehearsal_reminder: { icon: '⏰', label: 'Reminder' },
+  rehearsal_nudge: { icon: '🙋', label: 'Please reply' },
   announcement: { icon: '📣', label: 'Announcement' },
 }
 

@@ -1,5 +1,6 @@
 import { getMyMembership, getMyOracle, getWorkspace } from '@/lib/workspace'
 import { ProfileForm } from './profile-form'
+import { MusicProfileForm } from './music-form'
 
 export default async function MyProfile({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
@@ -12,6 +13,12 @@ export default async function MyProfile({ params }: { params: Promise<{ slug: st
     supabase.from('campuses').select('id,name').eq('organisation_id', org).is('archived_at', null).order('name'),
     supabase.from('team_memberships').select('team_id,status').eq('membership_id', me?.id ?? '').eq('status', 'active'),
   ])
+  const [vpRes, inRes] = me ? await Promise.all([
+    supabase.from('member_voice_parts').select('voice_part,is_primary').eq('membership_id', me.id),
+    supabase.from('member_instruments').select('instrument,is_primary').eq('membership_id', me.id),
+  ]) : [{ data: [] }, { data: [] }]
+  const vps = (vpRes.data ?? []) as { voice_part: string; is_primary: boolean }[]
+  const ins = (inRes.data ?? []) as { instrument: string; is_primary: boolean }[]
   const c = (contact.data ?? {}) as { phone?: string | null; contact_email?: string | null; preferred_method?: string | null }
   return (
     <section className="space-y-4">
@@ -20,6 +27,7 @@ export default async function MyProfile({ params }: { params: Promise<{ slug: st
       <p className="text-sm text-slate-600">Your name and contact details in <strong>{ws.name}</strong>. You are on {(teams.data ?? []).length} active {(teams.data ?? []).length === 1 ? 'team' : 'teams'}.</p>
       <ProfileForm slug={slug} campuses={(campuses.data ?? []) as { id: string; name: string }[]}
         profile={{ display_name: me?.display_name ?? '', craft: me?.craft ?? '', home_campus_id: me?.home_campus_id ?? null, phone: c.phone ?? '', contact_email: c.contact_email ?? '', preferred_method: c.preferred_method ?? '' }} />
+      <MusicProfileForm slug={slug} voice={vps.map((v) => v.voice_part)} primaryVoice={vps.find((v) => v.is_primary)?.voice_part ?? ''} instruments={ins.map((i) => i.instrument)} primaryInstrument={ins.find((i) => i.is_primary)?.instrument ?? ''} />
     </section>
   )
 }
