@@ -46,13 +46,16 @@ jobs:
         run: supabase db reset
       - name: Lint database
         run: supabase db lint --level warning --fail-on error
-      - name: pgTAP catalogue and trigger tests (CAT-*, INT-*, DEF-*)
-        run: supabase test db
+      - name: pgTAP catalogue, trigger and performance-track tests (CAT-*, INT-*, DEF-*, PT-*)
+        run: |
+          supabase test db
+          test "$(ls supabase/tests/database/*.test.sql | wc -l)" -ge 10   # a missing or renamed test file must not pass silently
       - name: API security suite with real JWTs (ISO, SCP, INV, MUL, MEM, FIL, RT, AUDIT, MTX)
         run: |
           eval "$(supabase status -o env | sed 's/^/export /')"
           export SUPABASE_URL="$API_URL" SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
-          npm test
+          npx vitest run --reporter=default --reporter=json --outputFile=vitest-integration.json
+          node scripts/assert-test-counts.mjs vitest-integration.json 189
       - name: Stop Supabase
         if: always()
         run: supabase stop --no-backup

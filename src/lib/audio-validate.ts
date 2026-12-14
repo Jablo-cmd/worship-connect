@@ -7,7 +7,19 @@
  */
 export const AUDIO_FORMATS = ['mp3', 'wav'] as const
 export type AudioFormat = (typeof AUDIO_FORMATS)[number]
-export const MAX_AUDIO_BYTES = 50 * 1024 * 1024
+// Upload limit in MB. Default 50 = the database/bucket limit (M-064). Raise it only
+// together with an approved migration that raises the same limit in the database.
+function readConfiguredMb(): number {
+  try {
+    // Next inlines NEXT_PUBLIC_* at build time; plain bundles have no `process`.
+    return Number(process.env.NEXT_PUBLIC_MAX_TRACK_MB)
+  } catch {
+    return NaN
+  }
+}
+const configuredMb = readConfiguredMb()
+export const MAX_AUDIO_MB = Number.isFinite(configuredMb) && configuredMb > 0 ? Math.min(configuredMb, 50) : 50
+export const MAX_AUDIO_BYTES = MAX_AUDIO_MB * 1024 * 1024
 /** How many leading bytes the header check needs. ID3 tags can be large (embedded artwork), so be generous. */
 export const HEADER_BYTES = 1024 * 1024
 export const MIME_FOR: Record<AudioFormat, string> = { mp3: 'audio/mpeg', wav: 'audio/wav' }

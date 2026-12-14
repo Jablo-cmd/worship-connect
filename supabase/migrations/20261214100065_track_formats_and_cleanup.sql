@@ -7,6 +7,12 @@
 --     (/api/cron/track-cleanup, service role) claims due rows, deletes the objects through the Storage API, and records success or the
 --     error; failures are retried with growing delays. A file is never deleted while any performance item still references its track.
 --     Uploads that were never finished within a day are archived and queued the same way.
+--  3. Catalogue conformance. M-062 and M-064 created eight tenant tables without the catalogue's UNIQUE (organisation_id, id) target and
+--     the organisation_id immutability trigger (pgTAP CAT-07 and CAT-14 fail on them). Only RPCs write these tables, so nothing was
+--     exploitable, but the release gate requires both. This adds them; it changes no data.
+--  4. Closes the finish_track bypass. A track can only become ready after the SERVER has read its stored bytes and recorded
+--     content_verified_at through mark_track_verified (service role only, never callable by a signed-in user). finish_track also
+--     re-checks that the caller may still manage tracks and that the stored object's size and type equal what was registered.
 --  Forward-recovery: nothing here drops data. To undo 1, re-add the wider check; to undo 2, stop the cron route (the queue table is inert).
 set lock_timeout = '10s';
 set statement_timeout = '60s';
@@ -28,8 +34,10 @@ create table public.track_file_cleanup (
   last_error text check (last_error is null or char_length(last_error) <= 500),
   locked_until timestamptz,
   done_at timestamptz,
-  created_at timestamptz not null default now()
+  created_at timestamptz not null default now(),
+  unique (organisation_id, id)
 );
+create trigger track_file_cleanup_forbid_org_change before update on public.track_file_cleanup for each row execute function private.forbid_org_change();
 create index track_file_cleanup_due_idx on public.track_file_cleanup (due_at) where done_at is null;
 create index track_file_cleanup_org_idx on public.track_file_cleanup (organisation_id);
 alter table public.track_file_cleanup enable row level security;
@@ -90,3 +98,52 @@ end $$;
 
 revoke execute on function public.claim_track_cleanup(integer), public.complete_track_cleanup(uuid, text), private.sweep_abandoned_uploads() from public, anon, authenticated;
 grant execute on function public.claim_track_cleanup(integer), public.complete_track_cleanup(uuid, text) to service_role;
+
+-- ------------------------------------------------------------------------------------------------ 3. catalogue conformance (CAT-07, CAT-14)
+-- space_members and space_reads are (space, member) junctions with no id column: they get the immutability trigger only and are listed with the other leaf tables in CAT-07.
+alter table public.messages add constraint messages_org_id_key unique (organisation_id, id);
+alter table public.pings add constraint pings_org_id_key unique (organisation_id, id);
+alter table public.announcements add constraint announcements_org_id_key unique (organisation_id, id);
+alter table public.meetings add constraint meetings_org_id_key unique (organisation_id, id);
+alter table public.performance_items add constraint performance_items_org_id_key unique (organisation_id, id);
+create trigger space_members_forbid_org_change before update on public.space_members for each row execute function private.forbid_org_change();
+create trigger space_reads_forbid_org_change before update on public.space_reads for each row execute function private.forbid_org_change();
+create trigger messages_forbid_org_change before update on public.messages for each row execute function private.forbid_org_change();
+create trigger pings_forbid_org_change before update on public.pings for each row execute function private.forbid_org_change();
+create trigger announcements_forbid_org_change before update on public.announcements for each row execute function private.forbid_org_change();
+create trigger meetings_forbid_org_change before update on public.meetings for each row execute function private.forbid_org_change();
+create trigger performance_items_forbid_org_change before update on public.performance_items for each row execute function private.forbid_org_change();
+
+-- ------------------------------------------------------------------------------------------------ 4. finish_track gate
+alter table public.tracks add column content_verified_at timestamptz;
+alter table public.tracks add column content_format text check (content_format is null or content_format in ('mp3', 'wav'));
+
+-- Service role only: the server route calls this after it has read the stored bytes and applied the audio rules. Never granted to clients.
+create or replace function public.mark_track_verified(p_track uuid, p_format text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  update public.tracks set content_verified_at = now(), content_format = p_format where id = p_track and status = 'uploading';
+  if not found then raise exception 'not_uploading' using errcode = '23514'; end if;
+end $$;
+revoke execute on function public.mark_track_verified(uuid, text) from public, anon, authenticated;
+grant execute on function public.mark_track_verified(uuid, text) to service_role;
+
+create or replace function public.finish_track(p_track uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare t public.tracks; o record;
+begin
+  select * into t from public.tracks where id = p_track and status = 'uploading' for update;
+  -- same generic answer for "no such upload", "not yours" and "no longer allowed", so nothing is revealed
+  if not found or t.uploaded_by_membership_id is distinct from private.my_membership_id(t.organisation_id) or not private.can_manage_tracks(t.organisation_id) then
+    raise exception 'forbidden' using errcode = '42501';
+  end if;
+  if t.content_verified_at is null then raise exception 'not_verified' using errcode = '23514'; end if;
+  select (metadata->>'size')::bigint as size, metadata->>'mimetype' as mime into o from storage.objects where bucket_id = 'performance-tracks' and name = t.storage_path;
+  if not found then raise exception 'upload_missing' using errcode = '23514'; end if;
+  -- the object must be exactly what was registered and verified: same size, same declared type (x-wav and wav are one type)
+  if o.size is distinct from t.size_bytes or replace(coalesce(o.mime, ''), 'audio/x-wav', 'audio/wav') <> replace(t.mime_type, 'audio/x-wav', 'audio/wav') then
+    raise exception 'upload_mismatch' using errcode = '23514';
+  end if;
+  update public.tracks set status = 'ready' where id = p_track;
+  perform private.write_audit(t.organisation_id, 'track.uploaded', 'track', p_track);
+end $$;

@@ -31,6 +31,7 @@ export function LivePlayer({ title, userId, org, queue }: { title: string; userI
   const [pendingJump, setPendingJump] = useState<number | null>(null)
   const [msg, setMsg] = useState<string>()
   const [online, setOnline] = useState(true)
+  const [mounted, setMounted] = useState(false) // browser-only facts (IndexedDB, connection) must not change what the server rendered
   const [status, setStatus] = useState<Record<string, OfflineStatus>>({})
   const [progress, setProgress] = useState<Record<string, number>>({})
   const [downloading, setDownloading] = useState(false)
@@ -90,7 +91,7 @@ export function LivePlayer({ title, userId, org, queue }: { title: string; userI
 
   // Offline housekeeping, connection state, service worker, wake lock.
   useEffect(() => {
-    const t = setTimeout(() => { setOnline(navigator.onLine); void store?.purgeExcept(userId).then(refreshStatus) }, 0)
+    const t = setTimeout(() => { setMounted(true); setOnline(navigator.onLine); void store?.purgeExcept(userId).then(refreshStatus) }, 0)
     const on = () => setOnline(true), off = () => setOnline(false)
     window.addEventListener('online', on); window.addEventListener('offline', off)
     if ('serviceWorker' in navigator) void navigator.serviceWorker.register('/sw.js').catch(() => undefined)
@@ -192,10 +193,10 @@ export function LivePlayer({ title, userId, org, queue }: { title: string; userI
       <div className="rounded-xl bg-white p-4 shadow">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="font-semibold">Offline use</h2>
-          <button disabled={!store || downloading || !online || offlineReady === queue.length} onClick={() => void downloadAll()} className="min-h-11 rounded bg-indigo-600 px-4 text-sm font-medium text-white disabled:opacity-50">
+          <button disabled={!mounted || !store || downloading || !online || offlineReady === queue.length} onClick={() => void downloadAll()} className="min-h-11 rounded bg-indigo-600 px-4 text-sm font-medium text-white disabled:opacity-50">
             {downloading ? 'Downloading…' : offlineReady === queue.length ? 'All saved on this device' : 'Download all for offline'}</button>
         </div>
-        <p className="mt-1 text-xs text-slate-600">{store ? 'Saved tracks play with no connection. Download while online, before you leave for the venue.' : 'This browser cannot save files for offline use.'}
+        <p className="mt-1 text-xs text-slate-600">{!mounted || store ? 'Saved tracks play with no connection. Download while online, before you leave for the venue.' : 'This browser cannot save files for offline use.'}
           {free.free !== null && <> About {fmtSize(free.free)} free on this device. {free.persisted ? 'Storage is protected from automatic clean-up.' : 'The browser may clear saved tracks if the device runs low on space.'}</>}</p>
       </div>
       <ol className="space-y-1">

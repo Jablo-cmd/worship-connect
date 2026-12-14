@@ -18,6 +18,8 @@ export { MIME_FOR } from '@/lib/audio-validate'
 
 export function trackError(e: { message: string; code?: string }): string {
   if (e.message.includes('rights_not_confirmed')) return 'Tick the box to confirm your organisation may use these recordings.'
+  if (e.message.includes('not_verified')) return 'The server has not checked this file yet. Please upload it again.'
+  if (e.message.includes('upload_mismatch')) return 'The uploaded file does not match what was registered. Please upload it again.'
   if (e.message.includes('upload_missing')) return 'The upload did not arrive. Please try again.'
   if (e.message.includes('too_many_items')) return 'A performance can hold up to 100 tracks.'
   if (e.code === '53400' || e.message.includes('quota')) return 'Your track storage is full (500 tracks or 2 GB). Remove tracks you no longer use.'
