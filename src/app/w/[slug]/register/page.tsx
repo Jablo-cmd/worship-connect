@@ -66,6 +66,10 @@ export default async function RegisterPage({ params, searchParams }: { params: P
 
       {team ? (
         <>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <Link href={`/w/${slug}/register/report?days=${days}`} className="rounded bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white">Printable report for the director</Link>
+            <Link href={`/w/${slug}/register/report?days=${days}&team=${team.id}`} className="text-sm text-indigo-700 underline">Report for {team.name} only</Link>
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-medium">Team</span>
             {teams.map((t) => <Link key={t.id} href={q({ team: t.id, r: '' })} className={`rounded-full px-3 py-1 text-sm ${t.id === team.id ? 'bg-indigo-600 text-white' : 'bg-white shadow hover:bg-slate-50'}`}>{t.name}</Link>)}
