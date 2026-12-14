@@ -45,6 +45,9 @@ Compatibility matrix (local stand-in verification; see delivery report):
 | new | M-069 | works (all browser flows) |
 | new | M-064 / M-065 | pages load, rehearsal creation shows a generic error, no crash |
 
+## Idempotency and re-running
+Migrations M-067 to M-069 are NOT re-runnable (re-applying them fails on "already exists", which is safe: nothing changes). M-066 is re-runnable. Apply each exactly once with the migration tool, which runs a migration in one transaction, so a failure leaves nothing half-applied. Never re-apply by hand. Verified locally: clean replay of all 48 files, and upgrade from the M-064 state with M-065 to M-069 each applied in its own transaction, both giving identical results (all database tests pass).
+
 ## Post-migration SQL checks (read-only)
 ```sql
 select count(*) from public.notifications;                                    -- 0 on day one
