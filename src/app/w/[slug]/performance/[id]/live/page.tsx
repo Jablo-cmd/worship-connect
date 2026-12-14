@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { notFound, redirect } from 'next/navigation'
 import { getWorkspace } from '@/lib/workspace'
 import type { PerfItem, Track } from '@/lib/tracks'
 import { LivePlayer } from './player'
@@ -8,6 +8,9 @@ export default async function LivePage({ params }: { params: Promise<{ slug: str
   const { slug, id } = await params
   const { supabase, ws } = await getWorkspace(slug)
   const org = ws.organisation_id
+  // The live console is for people who run performances. Everyone else keeps the read-only queue and track previews.
+  const [{ data: access }, { data: auth }] = await Promise.all([supabase.rpc('my_track_access', { p_org: org }), supabase.auth.getUser()])
+  if (access !== true || !auth.user) redirect(`/w/${slug}/performance/${id}`)
   const [p, its, tr] = await Promise.all([
     supabase.from('performances').select('id,title,archived_at').eq('organisation_id', org).eq('id', id).maybeSingle(),
     supabase.from('performance_items').select('id,performance_id,track_id,position,cue_note,auto_next,gap_seconds').eq('organisation_id', org).eq('performance_id', id).order('position'),
@@ -20,7 +23,7 @@ export default async function LivePage({ params }: { params: Promise<{ slug: str
   return (
     <div>
       <Link href={`/w/${slug}/performance/${id}`} className="text-sm text-indigo-700">← Back to queue</Link>
-      <LivePlayer title={perf.title} queue={queue} />
+      <LivePlayer title={perf.title} userId={auth.user.id} org={org} queue={queue} />
     </div>
   )
 }

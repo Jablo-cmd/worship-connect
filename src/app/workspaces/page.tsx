@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { SupportContact } from '@/components/support-contact'
-import { signOut } from './actions'
+import { SignOutButton } from './sign-out-button'
 
 type WS = { organisation_id: string; name: string; slug: string; my_status: string; mfa_required: boolean; mfa_satisfied: boolean }
 
@@ -16,7 +16,7 @@ export default async function WorkspacesPage() {
   const active = churches.filter((w) => w.my_status === 'active')
   if (!isAdmin && active.length === 1) redirect(`/w/${active[0].slug}`)
 
-  const signOutBtn = <form action={signOut}><button className="text-sm text-slate-600 underline">Sign out ({user?.email})</button></form>
+  const signOutBtn = <SignOutButton email={user?.email} />
 
   if (!churches.length && !isAdmin) return (
     <main className="mx-auto max-w-md space-y-4 p-6 text-center">

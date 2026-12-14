@@ -138,12 +138,12 @@ export function TrackRow({ slug, track, canManage }: { slug: string; track: Trac
     <details className="mt-2">
       <summary className="cursor-pointer text-xs text-indigo-700">Edit</summary>
       <form onSubmit={onSubmit} className="mt-2 grid gap-2 sm:grid-cols-4">
-        <label className="text-xs sm:col-span-2">Title<input name="title" required maxLength={200} defaultValue={track.title} className={input} /></label>
-        <label className="text-xs sm:col-span-2">Artist<input name="artist" maxLength={200} defaultValue={track.artist ?? ''} className={input} /></label>
+        <label className="text-xs sm:col-span-2">Title<input name="title" required maxLength={150} defaultValue={track.title} className={input} /></label>
+        <label className="text-xs sm:col-span-2">Artist<input name="artist" maxLength={150} defaultValue={track.artist ?? ''} className={input} /></label>
         <label className="text-xs">Type<select name="kind" defaultValue={track.kind} className={input}>{Object.entries(KINDS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
         <label className="text-xs">Key<input name="key" maxLength={10} defaultValue={track.musical_key ?? ''} className={input} /></label>
-        <label className="text-xs">BPM<input name="bpm" type="number" min={30} max={300} defaultValue={track.bpm ?? ''} className={input} /></label>
-        <label className="text-xs sm:col-span-4">Notes<input name="notes" maxLength={1000} defaultValue={track.notes ?? ''} className={input} /></label>
+        <label className="text-xs">BPM<input name="bpm" type="number" min={20} max={300} defaultValue={track.bpm ?? ''} className={input} /></label>
+        <label className="text-xs sm:col-span-4">Notes<input name="notes" maxLength={500} defaultValue={track.notes ?? ''} className={input} /></label>
         {(state?.error || err) && <p role="alert" className="text-xs text-red-700 sm:col-span-4">{state?.error ?? err}</p>}
         {state?.ok && <p role="status" className="text-xs text-emerald-700 sm:col-span-4">Saved.</p>}
         <div className="flex gap-2 sm:col-span-4">

@@ -29,7 +29,7 @@ export default async function PerformanceBuilder({ params }: { params: Promise<{
         <h1 className="text-xl font-semibold">{perf.title}</h1>
         <p className="text-sm text-slate-600">{items.length} {items.length === 1 ? 'track' : 'tracks'}{total > 0 && <> · {fmtDur(total)} total</>}</p>
         <div className="mt-2 flex flex-wrap items-center gap-2">
-          <Link href={`/w/${slug}/performance/${id}/live`} className={`rounded px-4 py-2 text-sm font-medium text-white ${items.length ? 'bg-emerald-600' : 'pointer-events-none bg-slate-300'}`}>▶ Go live</Link>
+          {canManage && <Link href={`/w/${slug}/performance/${id}/live`} className={`rounded px-4 py-2 text-sm font-medium text-white ${items.length ? 'bg-emerald-600' : 'pointer-events-none bg-slate-300'}`}>▶ Go live</Link>}
           {canManage && <PerformanceActions slug={slug} perf={id} title={perf.title} />}
         </div>
       </div>

@@ -395,3 +395,14 @@ The privilege ceiling (§1.1 rule 5) applies as for every role: nobody can grant
 - No new permission key. A member **manages tracks and performances** if they are an org member and hold `music.manage` or `production.manage` at organisation scope, or `rehearsals.manage` at any scope (so Music Director, Band Director and team leaders; not plain members).
 - **Every active member** can see ready tracks and every performance queue, preview and play them. Uploading, editing, archiving and queue changes need the management right above; the database checks every call.
 - Uploading requires the uploader to confirm the organisation has the right to use the recording. Limits: 50 MB per file, 500 tracks and 2 GB per organisation.
+
+**Version 1 hardening (D-059).** The access model is unchanged and needs no new key. Mapping of the intended roles onto existing ones:
+
+| Intended role | How it is met | Can open Go Live | Can edit tracks / queues |
+| --- | --- | --- | --- |
+| Music Director, Band Director | `music.manage` / `rehearsals.manage` | yes | yes |
+| Team Leader (and Choir Leader, Vocal Coach) | `rehearsals.manage` at team or department scope | yes | yes |
+| Performance Operator | Production Lead (`production.manage`), or a custom role holding it | yes | yes (cannot be separated from editing without a new key) |
+| Choir member / plain member | `Member` role | no | no (view queues, preview tracks) |
+
+The Go Live console is gated on the server (it redirects anyone for whom `my_track_access` is false). Playback itself happens on the operator's device and is not shared state, so there is no database action to forbid when a member plays a preview; every write (upload, edit, queue change, archive) is still enforced by the database. A true "operate but not edit" role would need one new permission key; this was deliberately not added.

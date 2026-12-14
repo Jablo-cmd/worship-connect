@@ -2,22 +2,10 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/browser'
-import { BUCKET, KINDS, MAX_BYTES, audioMime, fmtSize, trackError } from '@/lib/tracks'
+import { BUCKET, KINDS, trackError } from '@/lib/tracks'
+import { ACCEPT_ATTR, MIME_FOR, validateAudioFile } from '@/lib/audio-validate'
 
 type Row = { name: string; state: 'waiting' | 'working' | 'done' | 'failed'; note?: string }
-
-function readDuration(file: File): Promise<number | null> {
-  return new Promise((resolve) => {
-    const url = URL.createObjectURL(file)
-    const a = new Audio()
-    const done = (v: number | null) => { URL.revokeObjectURL(url); resolve(v) }
-    a.preload = 'metadata'
-    a.onloadedmetadata = () => done(Number.isFinite(a.duration) ? Math.round(a.duration) : null)
-    a.onerror = () => done(null)
-    setTimeout(() => done(null), 8000)
-    a.src = url
-  })
-}
 
 export function TrackUploader({ org }: { org: string }) {
   const router = useRouter()
@@ -34,18 +22,17 @@ export function TrackUploader({ org }: { org: string }) {
     for (let i = 0; i < files.length; i++) {
       const f = files[i]
       set(i, { state: 'working' })
-      const mime = audioMime(f)
-      if (!mime) { set(i, { state: 'failed', note: 'Not a supported audio file (MP3, M4A, WAV, OGG, AAC, FLAC).' }); continue }
-      if (f.size > MAX_BYTES) { set(i, { state: 'failed', note: `Larger than 50 MB (${fmtSize(f.size)}).` }); continue }
-      const duration = await readDuration(f)
-      const title = f.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim().slice(0, 200) || 'Untitled'
-      const reg = await supabase.rpc('register_track', { p_org: org, p_filename: f.name, p_mime: mime, p_size: f.size, p_title: title, p_kind: kind, p_duration: duration, p_rights_confirmed: rights })
+      const v = await validateAudioFile(f) // real bytes + full decode; nothing is re-encoded
+      if (!v.ok) { set(i, { state: 'failed', note: v.message }); continue }
+      const mime = MIME_FOR[v.info.format]
+      const title = f.name.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').trim().slice(0, 150) || 'Untitled'
+      const reg = await supabase.rpc('register_track', { p_org: org, p_filename: f.name, p_mime: mime, p_size: f.size, p_title: title, p_kind: kind, p_duration: v.duration ?? null, p_rights_confirmed: rights })
       const row = (Array.isArray(reg.data) ? reg.data[0] : reg.data) as { track_id: string; storage_path: string } | null
       if (reg.error || !row) { set(i, { state: 'failed', note: reg.error ? trackError(reg.error) : 'Could not register the file.' }); continue }
       const up = await supabase.storage.from(BUCKET).upload(row.storage_path, f, { contentType: mime, upsert: false })
       if (up.error) { set(i, { state: 'failed', note: trackError({ message: up.error.message }) }); continue }
-      const fin = await supabase.rpc('finish_track', { p_track: row.track_id })
-      if (fin.error) { set(i, { state: 'failed', note: trackError(fin.error) }); continue }
+      const fin = await fetch('/api/tracks/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ track: row.track_id }) }).then((r) => r.json()).catch(() => ({ ok: false, message: 'Could not reach the server to finish the upload.' })) as { ok: boolean; message?: string }
+      if (!fin.ok) { set(i, { state: 'failed', note: fin.message ?? 'Upload could not be completed.' }); continue }
       set(i, { state: 'done' })
     }
     setBusy(false)
@@ -55,7 +42,7 @@ export function TrackUploader({ org }: { org: string }) {
   return (
     <div className="rounded-xl bg-white p-4 shadow">
       <h2 className="font-semibold">Upload tracks</h2>
-      <p className="text-sm text-slate-600">MP3, M4A, WAV, OGG, AAC or FLAC, up to 50 MB each. Pick several at once.</p>
+      <p className="text-sm text-slate-600">Stereo MP3 or WAV files, up to 50 MB each. Mono files are rejected. Pick several at once.</p>
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         <label className="text-sm">These are
           <select value={kind} onChange={(e) => setKind(e.target.value)} className="mt-1 block w-full rounded border border-slate-300 px-3 py-2 text-sm">
@@ -65,7 +52,7 @@ export function TrackUploader({ org }: { org: string }) {
           <input type="checkbox" checked={rights} onChange={(e) => setRights(e.target.checked)} className="mt-1" />
           <span>I confirm our organisation has the right to use these recordings (we own them, made them, or hold a licence).</span></label>
       </div>
-      <input type="file" multiple accept="audio/*,.mp3,.m4a,.wav,.ogg,.aac,.flac" disabled={busy || !rights}
+      <input type="file" multiple accept={ACCEPT_ATTR} disabled={busy || !rights}
         onChange={(e) => { const fs = Array.from(e.target.files ?? []); e.target.value = ''; if (fs.length) void upload(fs) }}
         className="mt-3 block w-full text-sm file:mr-3 file:rounded file:border-0 file:bg-indigo-600 file:px-4 file:py-2 file:text-white disabled:opacity-50" />
       {!rights && <p className="mt-1 text-xs text-slate-500">Tick the box above to enable uploading.</p>}

@@ -35,7 +35,7 @@ export default async function PerformancePage({ params }: { params: Promise<{ sl
       </div>
       {canManage && <NewPerformanceForm org={org} slug={slug} services={((svc.data ?? []) as { id: string; title: string; starts_at: string }[]).map((s) => ({ id: s.id, name: s.title }))} />}
       {list.length === 0 ? (
-        <p className="rounded-xl bg-white p-4 text-sm text-slate-600 shadow">{canManage ? 'No performances yet. Upload your tracks to the library, then create a performance and add them in order.' : 'No performances yet. Your band director or music director sets these up.'}</p>
+        <p className="rounded-xl bg-white p-4 text-sm text-slate-600 shadow">{canManage ? 'No performances yet. Upload your tracks to the library, then create a performance and add them in order.' : 'No performances yet. Your music director or band director sets these up.'}</p>
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2">
           {list.map((p) => {
@@ -47,7 +47,7 @@ export default async function PerformancePage({ params }: { params: Promise<{ sl
                 <p className="text-sm text-slate-600">{p.event_at ? fmtWhen(p.event_at, tz) : 'No date set'}</p>
                 <p className="mt-1 text-sm">{its.length} {its.length === 1 ? 'track' : 'tracks'}{total > 0 && <> · {fmtDur(total)}</>}</p>
                 <div className="mt-3 flex gap-2">
-                  <Link href={`/w/${slug}/performance/${p.id}/live`} className={`rounded px-3 py-1.5 text-sm font-medium text-white ${its.length ? 'bg-emerald-600' : 'pointer-events-none bg-slate-300'}`}>▶ Go live</Link>
+                  {canManage && <Link href={`/w/${slug}/performance/${p.id}/live`} className={`rounded px-3 py-1.5 text-sm font-medium text-white ${its.length ? 'bg-emerald-600' : 'pointer-events-none bg-slate-300'}`}>▶ Go live</Link>}
                   <Link href={`/w/${slug}/performance/${p.id}`} className="rounded border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50">{canManage ? 'Edit queue' : 'View queue'}</Link>
                 </div>
               </li>
