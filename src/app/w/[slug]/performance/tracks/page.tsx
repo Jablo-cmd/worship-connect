@@ -3,6 +3,7 @@ import { getWorkspace } from '@/lib/workspace'
 import { KINDS, fmtDur, fmtSize, type Track } from '@/lib/tracks'
 import { TrackRow } from '../forms'
 import { PreviewButton, TrackUploader } from './uploader'
+import { uploadsEnabled, UPLOADS_PAUSED_MESSAGE } from '@/lib/upload-switch'
 
 export default async function TrackLibrary({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
@@ -14,6 +15,7 @@ export default async function TrackLibrary({ params }: { params: Promise<{ slug:
   ])
   const tracks = (t.data ?? []) as Track[]
   const canManage = manage.data === true
+  const uploadsOn = uploadsEnabled()
   const total = tracks.reduce((n, x) => n + x.size_bytes, 0)
   return (
     <section className="space-y-4">
@@ -24,7 +26,7 @@ export default async function TrackLibrary({ params }: { params: Promise<{ slug:
           <p className="text-sm text-slate-600">{tracks.length} {tracks.length === 1 ? 'track' : 'tracks'} · {fmtSize(total)} of 2 GB used</p>
         </div>
       </div>
-      {canManage ? <TrackUploader org={org} /> : <p className="rounded-xl bg-white p-4 text-sm text-slate-600 shadow">Your music director or band director uploads and manages tracks. You can preview them here.</p>}
+      {canManage ? (uploadsOn ? <TrackUploader org={org} /> : <p role="status" className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">{UPLOADS_PAUSED_MESSAGE}</p>) : <p className="rounded-xl bg-white p-4 text-sm text-slate-600 shadow">Your music director or band director uploads and manages tracks. You can preview them here.</p>}
       {tracks.length === 0 ? <p className="rounded-xl bg-white p-4 text-sm text-slate-600 shadow">No tracks yet.</p> : (
         <ul className="space-y-2">
           {tracks.map((x) => (

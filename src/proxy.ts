@@ -1,7 +1,8 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 
-const PUBLIC = ['/login', '/invite']
+// /api/cron/ is called by Vercel Cron with no session cookie. Those routes authenticate themselves with `Authorization: Bearer $CRON_SECRET` and answer 401/503 otherwise.
+const PUBLIC = ['/login', '/invite', '/api/cron/']
 
 /** Refreshes the session cookie and gates everything except public routes. Real authorisation stays in RLS/RPCs. */
 export async function proxy(req: NextRequest) {

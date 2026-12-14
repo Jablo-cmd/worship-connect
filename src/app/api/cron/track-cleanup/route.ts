@@ -16,9 +16,8 @@ export async function GET(req: Request) {
 
   const admin = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
   const claimed = await admin.rpc('claim_track_cleanup', { p_limit: 25 })
-  // Until M-065 is applied the function does not exist: nothing to do, and not an error worth failing the cron over.
-  if (claimed.error?.code === 'PGRST202' || claimed.error?.code === '42883') return NextResponse.json({ ok: true, skipped: 'migration_not_applied' })
-  if (claimed.error) return NextResponse.json({ ok: false, error: 'claim_failed' }, { status: 500 })
+  // Any error, including a missing function, is reported as a failure. It is never read as "M-065 is not applied": that would hide a real problem. Nothing is deleted.
+  if (claimed.error) return NextResponse.json({ ok: false, error: 'claim_unavailable', code: claimed.error.code ?? null }, { status: 503 })
 
   let deleted = 0, failed = 0
   for (const row of (claimed.data ?? []) as { id: string; storage_path: string }[]) {

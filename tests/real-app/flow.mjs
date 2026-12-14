@@ -161,6 +161,35 @@ check('that track is archived, never ready', psql(`select status from public.tra
 check('removal queued the file for deletion after the grace period', psql(`select count(*) from public.track_file_cleanup where track_id='${tid}'`) === '1')
 const lib = await page.evaluate(() => 0); void fx; void lib; void form
 
+// ---- 7b. mismatched and unverified uploads, and secrets (M-065 state, uploads enabled) ------------------------------------
+{
+  const good = readFileSync(f('Beta Click.wav'))
+  const reg2 = await rest('register_track', { p_org: ORG, p_filename: 'liar.wav', p_mime: 'audio/wav', p_size: good.length + 10, p_title: 'Liar', p_rights_confirmed: true })
+  const up2 = await fetch(`http://127.0.0.1:54321/storage/v1/object/performance-tracks/${reg2.b[0].storage_path}`, { method: 'POST', headers: { authorization: `Bearer ${tok.access_token}` }, body: (() => { const d = new FormData(); d.append('file', new Blob([good], { type: 'audio/wav' }), 'liar.wav'); return d })() })
+  check('a valid stereo WAV registered with the WRONG size is accepted by storage…', up2.status === 200, up2.status)
+  const lid = reg2.b[0].track_id; const fin2 = await rest('finish_track', { p_track: lid }); check('…finish_track refuses it directly (not verified)', fin2.s >= 400 && /not_verified/.test(JSON.stringify(fin2.b)), JSON.stringify(fin2.b))
+  const ver2 = await page.evaluate(async (id) => { const r = await fetch('/api/tracks/verify', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ track: id }) }); return { s: r.status, b: await r.json() } }, lid)
+  check('…and the verify route rejects the size mismatch (422) and archives it', ver2.s === 422 && ver2.b.ok === false && psql(`select status from public.tracks where id='${lid}'`) === 'archived', JSON.stringify(ver2))
+  check('no verification record was written for rejected uploads', psql(`select count(*) from public.tracks where status<>'ready' and content_verified_at is not null`) === '0')
+  check('every ready track has a verification timestamp and a recorded format', psql(`select count(*) from public.tracks where status='ready' and (content_verified_at is null or content_format is null)`) === '0' && psql(`select count(*) from public.tracks where status='ready'`) === '2')
+  check('format recorded matches the file type (mp3/wav)', psql(`select string_agg(content_format, ',' order by title) from public.tracks where status='ready'`) === 'mp3,wav')
+  const { execFileSync: ex } = await import('node:child_process'); let leaked = true; try { ex('grep', ['-rlF', process.env.SUPABASE_SERVICE_ROLE_KEY ?? 'no-key', '.next/static']) } catch { leaked = false }
+  check('the service-role key is in no browser asset (.next/static)', leaked === false)
+}
+
+// ---- 7c. cleanup cron on the real app (M-065): grace period, referenced-file protection, deletion ------------------------------
+{
+  const cron = () => fetch('http://127.0.0.1:3000/api/cron/track-cleanup', { headers: { authorization: 'Bearer local-cron-secret-for-tests' } }).then(async (r) => ({ s: r.status, b: await r.json().catch(() => ({})) }))
+  const noSecret = await fetch('http://127.0.0.1:3000/api/cron/track-cleanup'); check('cron without the secret is refused (401), not redirected to login', noSecret.status === 401, noSecret.status)
+  const c0 = await cron(); check('cron inside the 7-day grace period deletes nothing', c0.s === 200 && c0.b.deleted === 0, JSON.stringify(c0.b))
+  const path = psql(`select storage_path from public.tracks where id='${tid}'`)
+  psql(`update public.track_file_cleanup set due_at = now() - interval '1 minute' where track_id='${tid}'`)
+  const c1 = await cron(); check('once due, cron deletes the archived track\'s file through the Storage API', c1.s === 200 && c1.b.deleted === 1 && c1.b.failed === 0, JSON.stringify(c1.b))
+  check('the object is gone from storage and the queue row is marked done', psql(`select count(*) from storage.objects where name='${path}'`) === '0' && psql(`select (done_at is not null)::text from public.track_file_cleanup where track_id='${tid}'`) === 'true')
+  const c2 = await cron(); check('running the cron again is harmless (idempotent)', c2.s === 200 && c2.b.deleted === 0 && c2.b.failed === 0, JSON.stringify(c2.b))
+  check('ready tracks and their files were never touched', psql(`select count(*) from storage.objects where bucket_id='performance-tracks' and name in (select storage_path from public.tracks where status='ready')`) === '2')
+}
+
 // ---- 8. phone-sized layout (Chromium EMULATION of a Pixel 7 and an iPhone 13 viewport; NOT Android Chrome or iOS Safari) ------------------------------
 for (const dev of ['Pixel 7', 'iPhone 13']) {
   const d = (await import('node:module')).createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH ?? 'playwright').devices[dev]

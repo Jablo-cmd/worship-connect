@@ -8,7 +8,9 @@ su postgres -c "$B/initdb -D $DIR -A trust >/dev/null && $B/pg_ctl -D $DIR -o '-
 P="psql -h /tmp -p $PORT -U postgres -q -X -v ON_ERROR_STOP=1"
 $P -c "create database wc" && $P -c "alter database wc set search_path = \"\$user\", public, extensions"; P="$P -d wc"
 $P -f "$HERE/supabase-stub.sql"
+# MIGRATIONS_UPTO=<version> stops after that migration (e.g. 20261214100064 = the state production is in today, without M-065).
 for f in "$ROOT"/supabase/migrations/*.sql; do
+  v=$(basename "$f" | cut -d_ -f1); if [ -n "${MIGRATIONS_UPTO:-}" ] && [[ "$v" > "$MIGRATIONS_UPTO" ]]; then echo "skipping $v (after $MIGRATIONS_UPTO)" >&2; continue; fi
   # pg_cron is not available locally; the stub provides cron.schedule.
   sed -e '/create extension if not exists pg_cron/d' "$f" | $P -f - >/dev/null || { echo "MIGRATION FAILED: $f" >&2; exit 1; }
 done

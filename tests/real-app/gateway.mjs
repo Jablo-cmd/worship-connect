@@ -7,7 +7,7 @@
 import { createServer, request as httpRequest } from 'node:http'
 import { createHmac, randomUUID, randomBytes } from 'node:crypto'
 import { spawn } from 'node:child_process'
-import { mkdirSync, writeFileSync, readFileSync, existsSync } from 'node:fs'
+import { mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 
 const { PORT = '54321', REST_PORT = '3001', PGPORT = '5498', JWT_SECRET, FILES = '/var/tmp/wc-files' } = process.env
@@ -79,6 +79,16 @@ createServer(async (req, res) => {
     if (p === '/auth/v1/user') { const c = bearer(req); return c?.sub ? json(res, 200, user(c)) : json(res, 401, { code: 401, msg: 'invalid JWT', error_code: 'bad_jwt' }) }
     if (p === '/auth/v1/logout') { res.statusCode = 204; return res.end() }
 
+    const dm = /^\/storage\/v1\/object\/([^/]+)$/.exec(p)
+    if (dm && req.method === 'DELETE') {   // Storage "remove": body {prefixes:[...]}. Only the service role can delete (there is no delete policy for users, as in production).
+      const c = bearer(req), bucket = dm[1]; if (!c) return sErr(res, 401, 'Unauthorized')
+      const prefixes = JSON.parse((await body(req)).toString() || '{}').prefixes ?? [], removed = []
+      if (c.role === 'service_role') for (const name of prefixes) {
+        const n = await psql(`with d as (delete from storage.objects where bucket_id = :'bucket' and name = :'name' returning 1) select count(*) from d`, { bucket, name })
+        if (n.split('\n').filter(Boolean).at(-1) === '1') { rmSync(join(FILES, bucket, name), { force: true }); removed.push({ bucket_id: bucket, name }) }
+      }
+      return json(res, 200, removed)
+    }
     const sm = /^\/storage\/v1\/object\/(?:(authenticated|sign)\/)?([^/]+)\/(.+)$/.exec(p)
     if (sm) {
       const [, kind, bucket, rawName] = sm, name = decodeURIComponent(rawName), c = bearer(req), claims = c ? JSON.stringify(c) : null

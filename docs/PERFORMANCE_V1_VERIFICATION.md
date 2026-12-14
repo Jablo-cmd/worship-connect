@@ -20,11 +20,23 @@ Found while testing the real application (not by any earlier test): **only `read
 
 Proof the tests bite: with M-064's `finish_track` re-installed on the local database, pgTAP `PT-09`, `PT-09b`, `PT-13`, `PT-14` and `PT-16` fail (the bypass is real); with M-065 all 52 `PT-*` assertions pass. Remaining limit: the check reads the first 1 MB and validates headers, frame/chunk structure and size consistency. It does not decode the whole file on the server; the browser does that before upload.
 
-## 2. Deployment order for M-065
+## 2. Fail-closed uploads, the upload switch and the deployment order
 
-1. Deploy the application branch first (it works against today's database: if `mark_track_verified` does not exist the route continues to the old `finish_track`).
-2. Set `SUPABASE_SERVICE_ROLE_KEY` and `CRON_SECRET` on the server.
-3. Then apply M-065. **Applying M-065 before step 1 breaks uploads** (the old route never records a verification).
+**The verify route no longer has any fallback to the old (M-064) flow.** Every step must succeed for a track to reach `ready`. If `mark_track_verified` fails for ANY reason (function missing, permission denied, timeout, database down) the route answers 503 `verification_unavailable`, leaves the track `uploading` (retryable; swept after a day) and never calls `finish_track`. A missing function is not read as "M-065 is not applied yet". The cleanup cron behaves the same way: any failure to claim work is a 503 `claim_unavailable` and nothing is deleted.
+
+**Upload switch.** `TRACK_UPLOADS_ENABLED` (server-only, never `NEXT_PUBLIC_`) must be exactly the string `true` to allow uploads. Unset, empty, `TRUE`, `1`, `yes`, etc. all mean **paused**. When paused the library shows a notice instead of the uploader and `/api/tracks/verify` answers 503 `uploads_paused` before it touches anything. Already-saved tracks, queues and the live console are unaffected.
+
+**What the switch does NOT do:** it does not block the database. `register_track` and `finish_track` are RPCs that any signed-in track manager can call directly with their own session, whatever the switch says (local proof: `tests/real-app/flow-paused.mjs`). Until M-065 is applied, production's `finish_track` is the M-064 version and a manager can make an unverified file `ready` by calling it directly (local proof of the limitation: `tests/real-app/flow-m064.mjs`, section D). Only M-065 closes that. Exposure today: one organisation, 0 tracks, 0 storage objects.
+
+**Cron route.** Vercel Cron sends no session cookie. `src/proxy.ts` used to redirect every signed-out request to `/login`, so the daily cleanup would never have run in production; found by the local cron test. `/api/cron/` is now excluded from the sign-in redirect; the route authenticates itself with `Authorization: Bearer $CRON_SECRET` (401 without it, 503 if the secrets are not configured).
+
+Safe deployment order (nothing below has been done in production):
+1. Verify the new app against an M-064-only database in a non-production environment (done locally: section 6; a Supabase preview branch would add real GoTrue/Storage evidence and needs approval because it may cost money).
+2. Deploy the app with uploads **paused** (`TRACK_UPLOADS_ENABLED` unset), `SUPABASE_SERVICE_ROLE_KEY` and `CRON_SECRET` set as server variables. With uploads paused the app never calls a function that does not exist yet. The cron answers 503 `claim_unavailable` until M-065 exists; that is expected and deletes nothing.
+3. Apply M-065 only after separate explicit approval (checksum-verified; rolled-back dry run already passed on production's real schema, with every fingerprint unchanged afterwards).
+4. Verify M-065 read-only (function privileges, queue table RLS and grants, bucket mime list, function bodies by hash) before any upload.
+5. Set `TRACK_UPLOADS_ENABLED=true`, redeploy, and only then run the first production MP3 and WAV uploads (separate approval).
+6. Rollback of uploads is the switch: set it to anything but `true` and redeploy. No schema rollback is needed.
 
 ## 3. M-065 assessment
 
@@ -106,7 +118,13 @@ Today's 50 MB cap accepts every MP3 a band would use but **rejects most CD-quali
 
 `scripts/local-stack` and `tests/real-app` run the **real Next.js production build** in Chromium against: a local PostgreSQL 16 with **all 45 migrations and seed users** applied; a real **PostgREST 12.2.3**; and a small gateway that stands in for GoTrue (password sign-in, "who am I") and Storage (upload/download/signed URL, with the real `storage.objects` RLS policies run as the caller, bucket size/type limits, metadata written as Storage does). It is **not Supabase**: no real GoTrue, Storage service, Realtime, edge/CDN behaviour, TUS, or production network. Realtime errors in the browser console are expected; the app falls back to polling.
 
-Run: `scripts/local-stack/db.sh && scripts/local-stack/pgtap.sh`, `tests/real-app/run.sh`, `scripts/local-stack/api.sh npx vitest run`.
+Run: `scripts/local-stack/db.sh && scripts/local-stack/pgtap.sh` (pgTAP is only valid on a freshly built database), `scripts/local-stack/api.sh npx vitest run`, and the real-app phases:
+
+| Phase | Command | What it proves |
+| --- | --- | --- |
+| Paused, M-064 database | `MIGRATIONS_UPTO=20261214100064 UPLOADS=unset FLOW=flow-paused.mjs tests/real-app/run.sh` | notice shown, uploader hidden, route 503, no secrets in browser assets, direct `register_track` still works (limitation) |
+| Enabled, M-064 database (production's state today) | `MIGRATIONS_UPTO=20261214100064 UPLOADS=true FLOW=flow-m064.mjs tests/real-app/run.sh` | every upload fails closed, nothing reaches `ready`, cron fails closed, direct `finish_track` bypass is real until M-065 |
+| Enabled, full migrations (M-065) | `UPLOADS=true tests/real-app/run.sh` | the whole product flow, verification records, mismatch rejection, cleanup cron |
 
 ## 7. Device compatibility
 
@@ -115,3 +133,4 @@ See `docs/PERFORMANCE_DEVICE_TESTS.md`. No Android, iOS or audio-interface hardw
 ## 8. Configuration
 
 `NEXT_PUBLIC_MAX_TRACK_MB` (default 50) sets the application's upload cap. It is clamped to 50 until the database limit is raised by an approved migration, so it can only lower the cap today. Server needs `SUPABASE_SERVICE_ROLE_KEY` (never `NEXT_PUBLIC_`) and `CRON_SECRET`.
+`TRACK_UPLOADS_ENABLED` must be exactly `true` to allow uploads (default paused; server-only). See section 2 for what it does and does not block.
