@@ -8,36 +8,38 @@ const browser = await chromium.launch()
 const felix = await login(browser, 'felix'), erin = await login(browser, 'erin'), alice = await login(browser, 'alice')
 const when = (days) => { const d = new Date(Date.now() + days * 86400000); d.setUTCHours(18, 0, 0, 0); return d.toISOString().slice(0, 16) }
 const erinBadge = async () => { await erin.goto(`${BASE}/w/testband`); await erin.waitForLoadState('networkidle'); const b = erin.getByTestId('unread-badge'); return (await b.count()) ? Number((await b.first().innerText()).replace(/\D/g, '') || 0) : 0 }
-async function schedule(page, title, team, invite, where = 'Church hall') {
+async function schedule(page, title, { teams = [], everyone = false, invite = true, where = 'Church hall' } = {}) {
   await page.goto(`${BASE}/w/testband/rehearsals`); await page.waitForLoadState('networkidle')
   await page.getByText('Schedule a rehearsal').click(); await page.getByLabel('Title').fill(title); await page.getByLabel(/Starts/).fill(when(3)); await page.getByLabel('Where').fill(where)
-  await page.getByLabel('Team').selectOption(team)
-  const box = page.locator('input[name=invite_team]'); if ((await box.isChecked()) !== invite) await box.click()
+  if (everyone) { await page.getByTestId('aud-everyone').check(); await page.getByTestId('aud-confirm').check() }
+  for (const t of teams) await page.getByTestId(`aud-team-${t}`).check()
+  if (!invite) await page.getByTestId('invite-later').check()
+  await page.waitForTimeout(900)
   await page.getByRole('button', { name: 'Create rehearsal' }).click(); await page.waitForTimeout(2500)
 }
 check('member starts with no unread notifications', (await erinBadge()) === 0)
 
-// 1. Selected-team rehearsal, label follows the team choice
+// 1. Selected-team rehearsal; the picker shows the head-count before anything is sent
 await felix.goto(`${BASE}/w/testband/rehearsals`); await felix.waitForLoadState('networkidle')
-await felix.getByText('Schedule a rehearsal').click(); await felix.getByLabel('Team').selectOption(TEAM)
-check('invite label says "whole team" when a team is chosen', /whole team/.test(await felix.getByTestId('invite-label').innerText()))
-await schedule(felix, 'Team practice', TEAM, true)
+await felix.getByText('Schedule a rehearsal').click(); await felix.getByTestId('aud-team-Vocals').check(); await felix.waitForTimeout(900)
+check('picker previews the head-count for the chosen team (2 people)', /2\s+people/.test(await felix.getByTestId('audience-preview').innerText()), await felix.getByTestId('audience-preview').innerText())
+await schedule(felix, 'Team practice', { teams: ['Vocals'] })
 check('team rehearsal: Erin (team member) invited', psql(`select count(*) from rehearsal_participants p join rehearsals r on r.id=p.rehearsal_id where r.title='Team practice' and p.membership_id='f1000000-0000-4000-8000-000000000006'`) === '1')
 check('team rehearsal: Alice (not in team) not invited', psql(`select count(*) from rehearsal_participants p join rehearsals r on r.id=p.rehearsal_id where r.title='Team practice' and p.membership_id='f1000000-0000-4000-8000-000000000001'`) === '0')
 
-// 2. Whole-organisation rehearsal
+// 2. Whole-organisation rehearsal needs an explicit confirmation
 await felix.goto(`${BASE}/w/testband/rehearsals`); await felix.getByText('Schedule a rehearsal').click()
-const opts2 = await felix.getByLabel('Team').locator('option').allInnerTexts(); await felix.getByLabel('Team').selectOption('')
-check('team picker offers a whole-organisation choice', opts2.some((o) => /whole organisation/i.test(o)), opts2.join('|'))
-check('invite label says "everyone" when no team chosen', /everyone/i.test(await felix.getByTestId('invite-label').innerText()))
-await schedule(felix, 'Everyone practice', '', true)
+await felix.getByTestId('aud-everyone').check(); await felix.waitForTimeout(900)
+check('choosing everyone shows a required confirmation', (await felix.getByTestId('aud-confirm').count()) === 1)
+check('preview says 3 people for everyone', /3\s+people/.test(await felix.getByTestId('audience-preview').innerText()))
+await schedule(felix, 'Everyone practice', { everyone: true })
 const orgInv = psql(`select count(*) from rehearsal_participants p join rehearsals r on r.id=p.rehearsal_id where r.title='Everyone practice'`)
 check('whole-organisation rehearsal invites every active member (3 here: Alice, Erin, Felix)', orgInv === '3', orgInv)
 check('whole-organisation invitations do not leak to the other organisation', psql(`select count(*) from rehearsal_participants p join rehearsals r on r.id=p.rehearsal_id where r.title='Everyone practice' and p.organisation_id <> '${ORG}'`) === '0')
 
 // 3. Not-invited rehearsal creates no invitations
-await schedule(felix, 'Draft practice', TEAM, false)
-check('unticked invite box invites nobody', psql(`select count(*) from rehearsal_participants p join rehearsals r on r.id=p.rehearsal_id where r.title='Draft practice'`) === '0')
+await schedule(felix, 'Draft practice', { teams: ['Vocals'], invite: false })
+check('"save without inviting" invites nobody', psql(`select count(*) from rehearsal_participants p join rehearsals r on r.id=p.rehearsal_id where r.title='Draft practice'`) === '0')
 
 // 4. Member side: badge, inbox, mark read
 const n = await erinBadge()
