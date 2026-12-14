@@ -44,7 +44,7 @@ describe('MTX-01: catalogue, roles and mappings equal the matrix document', () =
     const alice = await login('alice')
     const roles = (await alice.client.from('roles').select('id,system_key').is('organisation_id', null)).data as any[]
     const rp = (await alice.client.from('role_permissions').select('role_id,permission_key')).data as any[]
-    expect(roles.length).toBe(8)
+    expect(roles.length).toBe(12)   // 8 baseline + 4 music roles (M-062)
     for (const r of ROLES) {
       const id = roles.find((x) => x.system_key === r).id
       const dbSet = new Set(rp.filter((x) => x.role_id === id).map((x) => x.permission_key))

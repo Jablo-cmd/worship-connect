@@ -3,7 +3,7 @@ import { useKeepInput } from '@/lib/use-keep-input'
 import { useActionState } from 'react'
 import { saveProfile } from './actions'
 
-export type Profile = { display_name: string; home_campus_id: string | null; phone: string; contact_email: string; preferred_method: string }
+export type Profile = { display_name: string; craft: string; home_campus_id: string | null; phone: string; contact_email: string; preferred_method: string }
 const input = 'mt-1 w-full rounded border border-slate-300 px-3 py-2'
 
 export function ProfileForm({ slug, profile, campuses }: { slug: string; profile: Profile; campuses: { id: string; name: string }[] }) {
@@ -13,6 +13,9 @@ export function ProfileForm({ slug, profile, campuses }: { slug: string; profile
     <form onSubmit={onSubmit} className="space-y-3 rounded-xl bg-white p-4 shadow">
       <label className="block text-sm">Display name
         <input name="display_name" required maxLength={100} defaultValue={profile.display_name} className={input} /></label>
+      <label className="block text-sm">What you sing or play
+        <input name="craft" maxLength={120} defaultValue={profile.craft} placeholder="e.g. Background Vocal / Lead Singer, Alto  ·  Bass Guitar  ·  FOH Engineer" className={input} />
+        <span className="text-xs text-slate-500">Shown next to your name so everyone knows your part.</span></label>
       {campuses.length > 0 && (
         <label className="block text-sm">Home campus
           <select name="home_campus" defaultValue={profile.home_campus_id ?? ''} className={input}>

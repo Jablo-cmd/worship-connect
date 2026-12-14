@@ -124,7 +124,7 @@ select is((select count(*) from public.audit_events_default), 0::bigint, 'CAT-21
 
 -- seed integrity (also MTX-01 in the API suite)
 select is((select count(*) from public.permissions), 50::bigint, 'seed: 50 permissions (45 baseline + 2 home-cell + 3 network)');
-select is((select count(*) from public.roles where is_system), 8::bigint, 'seed: 8 system roles');
+select is((select count(*) from public.roles where is_system), 12::bigint, 'seed: 12 system roles (8 baseline + 4 music roles, M-062)');
 select is((select count(*) from public.role_permissions), 208::bigint, 'seed: 208 role-permission pairs (194 baseline + 6 home-cell + 8 network grants)');
 select is((select count(*) from public.role_permissions rp join public.permissions p on p.key = rp.permission_key join public.roles r on r.id = rp.role_id where r.system_key <> 'owner' and rp.permission_key = 'org.ownership.manage'), 0::bigint, 'seed: only Owner holds org.ownership.manage');
 select is((select count(*) from public.roles r where r.is_system and not exists (select 1 from public.role_permissions rp where rp.role_id = r.id)), 0::bigint, 'seed: every system role has permissions');

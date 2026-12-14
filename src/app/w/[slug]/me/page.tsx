@@ -19,7 +19,7 @@ export default async function MyProfile({ params }: { params: Promise<{ slug: st
       {oracle && <p className="text-sm text-slate-600">Your member number in {ws.name}: <span className="font-mono text-base font-semibold text-slate-900">{oracle}</span>. The letters at the front show your department. Quote it when a leader asks for your number. It is not a password.</p>}
       <p className="text-sm text-slate-600">Your name and contact details in <strong>{ws.name}</strong>. You are on {(teams.data ?? []).length} active {(teams.data ?? []).length === 1 ? 'team' : 'teams'}.</p>
       <ProfileForm slug={slug} campuses={(campuses.data ?? []) as { id: string; name: string }[]}
-        profile={{ display_name: me?.display_name ?? '', home_campus_id: me?.home_campus_id ?? null, phone: c.phone ?? '', contact_email: c.contact_email ?? '', preferred_method: c.preferred_method ?? '' }} />
+        profile={{ display_name: me?.display_name ?? '', craft: me?.craft ?? '', home_campus_id: me?.home_campus_id ?? null, phone: c.phone ?? '', contact_email: c.contact_email ?? '', preferred_method: c.preferred_method ?? '' }} />
     </section>
   )
 }

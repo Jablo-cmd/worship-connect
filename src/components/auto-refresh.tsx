@@ -9,8 +9,10 @@ export function AutoRefresh({ seconds = 30 }: { seconds?: number }) {
   useEffect(() => {
     const tick = () => { if (document.visibilityState === 'visible') router.refresh() }
     const id = setInterval(tick, seconds * 1000)
+    const now = () => router.refresh()
     document.addEventListener('visibilitychange', tick)
-    return () => { clearInterval(id); document.removeEventListener('visibilitychange', tick) }
+    window.addEventListener('wc:refresh', now)   // a space says something changed (new announcement)
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', tick); window.removeEventListener('wc:refresh', now) }
   }, [router, seconds])
   return null
 }

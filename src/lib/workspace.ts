@@ -33,8 +33,8 @@ export function friendlyError(error: { message: string; code?: string }): string
 /** The caller's own active membership id in this workspace (RLS always shows a user their own row). */
 export async function getMyMembership(supabase: Awaited<ReturnType<typeof createClient>>, org: string) {
   const { data: { user } } = await supabase.auth.getUser()
-  const { data } = await supabase.from('memberships').select('id,display_name,home_campus_id').eq('organisation_id', org).eq('user_id', user?.id ?? '').maybeSingle()
-  return data as { id: string; display_name: string; home_campus_id: string | null } | null
+  const { data } = await supabase.from('memberships').select('id,display_name,home_campus_id,craft').eq('organisation_id', org).eq('user_id', user?.id ?? '').maybeSingle()
+  return data as { id: string; display_name: string; home_campus_id: string | null; craft: string | null } | null
 }
 
 /** Member numbers as people read them: department code + oracle number (for example M54992 or US54992). The database returns

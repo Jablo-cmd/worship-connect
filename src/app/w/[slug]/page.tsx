@@ -1,11 +1,13 @@
 import Link from 'next/link'
 import { SPACE_LABEL, getMyMembership, getMyOracle, getWorkspace } from '@/lib/workspace'
 import { loadScopes } from '@/lib/scopes'
-import { LiveCard } from './live-card'
+import { holdsOrgPerm } from '@/lib/can'
+import { AnnouncementForm } from './spaces/forms'
 import { fmtWhen } from '@/lib/tz'
 import { STATUS, type ScheduleRow } from '@/lib/roster'
 import type { MyRehearsal, MyTask } from '@/lib/rehearsals'
-import type { LiveStatus, NetInfo, NetRow } from '@/lib/network'
+import type { Announcement, SpaceRow } from '@/lib/spaces'
+import { timeAgo } from '@/lib/spaces'
 
 type TM = { team_id: string; membership_id: string }
 type Dept = { department_id: string; name: string; space: string; description: string | null; is_member: boolean }
@@ -22,10 +24,9 @@ export default async function WorkspaceHome({ params }: { params: Promise<{ slug
   const me = await getMyMembership(supabase, org)
   const myId = me?.id ?? ''
   const nowIso = new Date().toISOString()
-  const [netRes, liveRes, cellAccess, deptRes, mine, contact, myAssigns, roles, scopes, pendingInv, suspended, teamsRes, deps] = await Promise.all([
-    supabase.rpc('my_network', { p_org: org }),
-    supabase.from('church_live_status').select('is_live,title,live_since,live_until').eq('organisation_id', org).maybeSingle(),
-    supabase.rpc('my_cell_access', { p_org: org }),
+  const [spacesRes, annRes, deptRes, mine, contact, myAssigns, roles, scopes, pendingInv, suspended, teamsRes, deps] = await Promise.all([
+    supabase.rpc('my_spaces', { p_org: org }),
+    supabase.from('announcements').select('id,space_id,title,body,important,pinned,author_membership_id,created_at,expires_at').eq('organisation_id', org).order('created_at', { ascending: false }).limit(12),
     supabase.rpc('my_departments', { p_org: org }),
     supabase.from('team_memberships').select('team_id,membership_id').eq('organisation_id', org).eq('membership_id', myId).eq('status', 'active'),
     supabase.from('membership_contacts').select('phone,contact_email').eq('membership_id', myId).maybeSingle(),
@@ -51,13 +52,7 @@ export default async function WorkspaceHome({ params }: { params: Promise<{ slug
   const myRehearsals = (((await supabase.rpc('my_rehearsals', { p_org: org })).data ?? []) as MyRehearsal[]).filter((r) => r.status === 'scheduled')
   const myTasks = (((await supabase.rpc('my_tasks', { p_org: org })).data ?? []) as MyTask[])
   const waitingReply = mySchedule.filter((r) => r.response_status === 'pending').length + myRehearsals.filter((r) => r.response_status === 'pending').length
-  const net = ((netRes.data ?? []) as NetInfo[])[0]
-  const liveRow = liveRes.data as LiveStatus | null
-  const isLive = !!liveRow?.is_live && !!liveRow.live_until && new Date(liveRow.live_until) > new Date()
-  const netRows = net?.can_view ? (((await supabase.rpc('network_overview', { p_org: org })).data ?? []) as NetRow[]) : []
-  const cellAcc = ((cellAccess.data ?? []) as { can_view: boolean; can_manage: boolean; my_cell_id: string | null }[])[0]
-  const cellSummary = cellAcc?.can_view ? ((await supabase.rpc('home_cell_summary', { p_org: org })).data as { active_cells: number; needs_attention: number; members_in_cells: number }[] | null)?.[0] : undefined
-  const myCell = cellAcc?.my_cell_id ? (await supabase.from('home_cells').select('id,name').eq('id', cellAcc.my_cell_id).maybeSingle()).data as { id: string; name: string } | null : null
+  const canAnnounce = myId ? await holdsOrgPerm(supabase, org, myId, 'announcements.publish') : false
   const oracle = myId ? await getMyOracle(supabase, myId, org) : null
   const depts = ((deptRes.data ?? []) as Dept[])
   const myTeamIds = ((mine.data ?? []) as TM[]).map((r) => r.team_id)
@@ -79,6 +74,11 @@ export default async function WorkspaceHome({ params }: { params: Promise<{ slug
       const sid = a.campus_id ?? a.ministry_id ?? a.department_id ?? a.team_id
       return { name: roleName.get(a.role_id) ?? 'Role', scope: a.scope_type === 'organisation' ? null : (scopeLabel.get(`${a.scope_type}:${sid}`) ?? a.scope_type) }
     })
+  const spaces = (spacesRes.data ?? []) as SpaceRow[]
+  const spaceName = new Map(spaces.map((x) => [x.id, x.name]))
+  const nowIso2 = new Date().toISOString()
+  const importantNow = ((annRes.data ?? []) as Announcement[]).filter((a) => !a.expires_at || a.expires_at > nowIso2)
+    .sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.created_at.localeCompare(a.created_at)).slice(0, 4)
   const pending = pendingInv.count ?? 0, susp = suspended.count ?? 0
   const attention = [
     pending > 0 && { href: `/w/${slug}/invitations`, text: `${pending} pending ${pending === 1 ? 'invitation' : 'invitations'}` },
@@ -92,35 +92,37 @@ export default async function WorkspaceHome({ params }: { params: Promise<{ slug
         {oracle && <p className="text-sm text-slate-600">Your member number: <span className="font-mono font-semibold text-slate-900">{oracle}</span></p>}
       </div>
 
-      {netRows.length > 0 && (
-        <Link href={`/w/${slug}/network`} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-white p-4 shadow hover:bg-slate-50">
-          <span className="flex items-center gap-2 font-semibold">
-            <span className="relative inline-flex h-3 w-3" aria-hidden="true">
-              {netRows.some((r) => r.is_live) && <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-green-400 opacity-75" />}
-              <span className={`relative inline-flex h-3 w-3 rounded-full ${netRows.some((r) => r.is_live) ? 'bg-green-600' : 'bg-slate-300'}`} />
-            </span>
-            {net?.group_name}
-          </span>
-          <span className="text-sm text-slate-700">{netRows.filter((r) => r.is_live).length} of {netRows.length} churches live · {netRows.reduce((n, r) => n + r.members, 0)} members · {netRows.reduce((n, r) => n + r.cells_active, 0)} active cells</span>
-        </Link>
-      )}
-
-      {(isLive || net?.can_set_live) && <LiveCard slug={slug} live={isLive} since={isLive ? liveRow!.live_since : null} title={isLive ? liveRow!.title : null} canSet={!!net?.can_set_live} />}
-
-      {(cellSummary || myCell) && (
-        <section aria-labelledby="h-cells" className="space-y-2 rounded-xl bg-white p-4 shadow">
-          <h2 id="h-cells" className="font-semibold">Home cells</h2>
-          {cellSummary && (
-            <Link href={`/w/${slug}/cells`} className="block rounded-lg border border-slate-200 p-3 hover:bg-slate-50">
-              <span className="text-2xl font-bold text-indigo-700">{cellSummary.active_cells}</span>
-              <span className="ml-2 text-sm text-slate-700">active home cells · {cellSummary.members_in_cells} people</span>
-              {cellSummary.needs_attention > 0 && <span className="ml-2 rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-800">{cellSummary.needs_attention} need attention</span>}
-              <span className="mt-1 block text-xs text-slate-500">Open the map, growth and every cell</span>
-            </Link>
-          )}
-          {myCell && <p className="text-sm">Your home cell: <Link href={`/w/${slug}/cells/${myCell.id}`} className="font-medium text-indigo-700">{myCell.name}</Link></p>}
+      {importantNow.length > 0 && (
+        <section aria-labelledby="h-ann" className="space-y-2">
+          <h2 id="h-ann" className="font-semibold">Announcements</h2>
+          <ul className="space-y-2">
+            {importantNow.map((a) => (
+              <li key={a.id} className={`rounded-xl border p-3 text-sm shadow-sm ${a.important ? 'border-amber-300 bg-amber-50' : 'border-slate-200 bg-white'}`}>
+                <p className="font-semibold">{a.pinned && '📌 '}{a.important && '❗ '}{a.title}{a.space_id && spaceName.get(a.space_id) && <span className="ml-2 text-xs font-normal text-slate-500">in {spaceName.get(a.space_id)}</span>}</p>
+                <p className="mt-1 whitespace-pre-wrap">{a.body}</p>
+                <p className="mt-1 text-xs text-slate-500">{timeAgo(a.created_at)}</p>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
+
+      {canAnnounce && <AnnouncementForm slug={slug} space={null} label="Post an announcement to everyone" />}
+
+      <section aria-labelledby="h-spaces" className="space-y-2">
+        <h2 id="h-spaces" className="font-semibold">Your spaces</h2>
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {spaces.map((sp) => (
+            <li key={sp.id}>
+              <Link href={`/w/${slug}/spaces/${sp.id}`} className="block rounded-xl bg-white p-3 shadow hover:bg-slate-50">
+                <span className="font-medium text-indigo-700"><span aria-hidden className="mr-1">{sp.icon ?? '💬'}</span>{sp.name}</span>
+                {sp.unread > 0 && <span className="ml-2 rounded-full bg-indigo-600 px-2 py-0.5 text-xs text-white">{sp.unread} new</span>}
+                {sp.open_meetings > 0 && <span className="ml-2 rounded bg-emerald-100 px-2 py-0.5 text-xs text-emerald-800">meeting live</span>}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <section aria-labelledby="h-depts" className="space-y-2">
         <h2 id="h-depts" className="font-semibold">Departments</h2>
@@ -134,7 +136,7 @@ export default async function WorkspaceHome({ params }: { params: Promise<{ slug
                     <span className="text-lg font-semibold text-indigo-700">{d.name}</span>
                     <span className="ml-2 rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{SPACE_LABEL[d.space] ?? d.space}</span>
                     {d.description && <span className="mt-1 block text-sm text-slate-600">{d.description}</span>}
-                    {!d.is_member && <span className="mt-1 block text-xs text-slate-500">You can open this because you manage the church structure.</span>}
+                    {!d.is_member && <span className="mt-1 block text-xs text-slate-500">You can open this because you manage the set-up.</span>}
                   </Link>
                 </li>
               ))}
