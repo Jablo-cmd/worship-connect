@@ -7,8 +7,8 @@
 --    needs_reconfirmation and told; their old answer is kept until they answer again. A "can't come" is left as it is.
 --  * Realtime: each new row is announced on the existing private topic org:{org}:me:{membership}. The row itself is always read from the database.
 
--- Tenant convention (CAT-07/08): announcements gets the same (organisation_id, id) key every other tenant table has, so notifications can reference it with the organisation.
-alter table public.announcements add constraint announcements_organisation_id_id_key unique (organisation_id, id);
+-- Tenant convention (CAT-07/08): announcements already has UNIQUE (organisation_id, id) from M-065 (announcements_org_id_key); the composite foreign key below uses it.
+-- (An earlier draft of this migration added a second, identical constraint; that duplicate was removed before it was applied anywhere.)
 
 alter table public.rehearsal_participants add column needs_reconfirmation boolean not null default false;
 
@@ -17,7 +17,7 @@ create table public.notifications (
   organisation_id uuid not null,
   recipient_membership_id uuid not null,
   kind text not null check (kind in ('rehearsal_invited','rehearsal_series','rehearsal_time_changed','rehearsal_venue_changed','rehearsal_changed',
-                                      'rehearsal_cancelled','rehearsal_restored','rehearsal_removed','announcement')),
+                                      'rehearsal_cancelled','rehearsal_restored','rehearsal_removed','rehearsal_reminder','rehearsal_nudge','announcement')),
   title text not null check (char_length(title) between 1 and 200),
   body text check (body is null or char_length(body) <= 500),
   rehearsal_id uuid,
