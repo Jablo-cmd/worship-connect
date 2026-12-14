@@ -269,3 +269,11 @@ Self-service church creation is removed (M-060 drops `create_organisation`). A p
 
 ### D-054 — Department letters on member numbers; musicians per song; every song needs key, beat pattern and words
 A member number is shown as the department's letters plus the permanent five-digit oracle number (for example `M54992` for Music, `US54992` for Ushers). The stored oracle number never changes (D-044); the letters come from `departments.code` (1–3 capitals, defaulted from the department type: Music M, Finance FN, Operations OP, Media MD, Pastoral PC, editable when the department is added) and follow the person's earliest active team in a coded department. `member_numbers` visibility rules are unchanged, enforced inside `member_display_numbers()`. In a service, planners record each song's musicians (person + position such as Piano or Lead vocal) in `service_song_musicians`; they are readable only by people who may read the working plan (members still see the roster and the published plan). Songs can no longer be saved without a key and a beat pattern, and the song list flags songs that still lack either or have no words.
+
+### D-056 — Spaces: one public space, group spaces, pings, meetings (M-062)
+**Status:** Accepted (2026-12-14)
+A music organisation has one public space (everyone) and any number of group spaces (Vocals, Band, Engineers, Leadership by default). Each space has chat, announcements, urgent pings that stay on screen until answered with one tap, and instant meetings; any number of meetings can run at once. `channels.manage` creates and populates groups but never reads them. Realtime carries ids only (D-035); the database is read again after each signal.
+
+### D-057 — Attendance consistency score (M-063)
+**Status:** Accepted (2026-12-14)
+A member's score is points over counted rehearsals: present 100, late 60, absent 0. Excused rehearsals and rehearsals with no register marked are not counted for or against anyone. Ratings: consistent 85+, steady 70-84, irregular 50-69, needs a conversation under 50, and "too early to rate" under 3 counted rehearsals. Everyone sees their own score; others' scores need `attendance.view` for the team. The rule is computed in the database so every screen agrees.

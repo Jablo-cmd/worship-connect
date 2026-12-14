@@ -3,6 +3,8 @@ import { SPACE_LABEL, getMyMembership, getMyOracle, getWorkspace } from '@/lib/w
 import { loadScopes } from '@/lib/scopes'
 import { holdsOrgPerm } from '@/lib/can'
 import { AnnouncementForm } from './spaces/forms'
+import { MyAttendanceCard } from '@/components/attendance-bits'
+import type { ScoreRow } from '@/lib/attendance'
 import { fmtWhen } from '@/lib/tz'
 import { STATUS, type ScheduleRow } from '@/lib/roster'
 import type { MyRehearsal, MyTask } from '@/lib/rehearsals'
@@ -52,6 +54,7 @@ export default async function WorkspaceHome({ params }: { params: Promise<{ slug
   const myRehearsals = (((await supabase.rpc('my_rehearsals', { p_org: org })).data ?? []) as MyRehearsal[]).filter((r) => r.status === 'scheduled')
   const myTasks = (((await supabase.rpc('my_tasks', { p_org: org })).data ?? []) as MyTask[])
   const waitingReply = mySchedule.filter((r) => r.response_status === 'pending').length + myRehearsals.filter((r) => r.response_status === 'pending').length
+  const myAtt = ((await supabase.rpc('my_attendance', { p_org: org, p_since: new Date(new Date().getTime() - 90 * 86400000).toISOString().slice(0, 10) })).data ?? []) as ScoreRow[]
   const canAnnounce = myId ? await holdsOrgPerm(supabase, org, myId, 'announcements.publish') : false
   const oracle = myId ? await getMyOracle(supabase, myId, org) : null
   const depts = ((deptRes.data ?? []) as Dept[])
@@ -123,6 +126,8 @@ export default async function WorkspaceHome({ params }: { params: Promise<{ slug
           ))}
         </ul>
       </section>
+
+      {myAtt[0] && myAtt[0].rehearsals > 0 && <MyAttendanceCard row={myAtt[0]} days={90} />}
 
       <section aria-labelledby="h-depts" className="space-y-2">
         <h2 id="h-depts" className="font-semibold">Departments</h2>
