@@ -20,11 +20,18 @@ export async function createRehearsal(slug: string, _prev: Result | undefined, f
   const title = text(form, 'title'); if (!title) return { error: 'Enter a title, for example Thursday practice.' }
   const { supabase, ws } = await getWorkspace(slug)
   const w = span(form, await zone(supabase, ws.organisation_id)); if (!w.starts) return { error: w.error }
-  const { data, error } = await supabase.from('rehearsals').insert({ organisation_id: ws.organisation_id, team_id: nz(text(form, 'team_id')), service_id: nz(text(form, 'service_id')), title, starts_at: w.starts, ends_at: w.ends, location_text: nz(text(form, 'location_text')), agenda: nz(text(form, 'agenda')), objectives: nz(text(form, 'objectives')) }).select('id').single()
+  const team = nz(text(form, 'team_id'))
+  // One database call creates the rehearsal AND invites people, so a failure cannot leave a rehearsal that nobody was invited to.
+  // "Invite now" means the chosen team, or (when no team is chosen) the whole organisation.
+  const audience = form.get('invite_team') === 'yes' ? (team ? 'team' : 'organisation') : 'none'
+  const { data, error } = await supabase.rpc('create_rehearsal', {
+    p_org: ws.organisation_id, p_team: team, p_service: nz(text(form, 'service_id')), p_title: title, p_starts: w.starts, p_ends: w.ends,
+    p_location: nz(text(form, 'location_text')), p_agenda: nz(text(form, 'agenda')), p_objectives: nz(text(form, 'objectives')), p_audience: audience,
+  })
   if (error) return { error: rehearsalError(error) }
-  const id = (data as { id: string }).id
-  if (form.get('invite_team') === 'yes' && text(form, 'team_id')) await supabase.rpc('add_rehearsal_participants', { p_rehearsal: id, p_memberships: null, p_whole_team: true })
-  touch(slug); return { ok: true, id }
+  const row = (Array.isArray(data) ? data[0] : data) as { rehearsal_id: string; invited: number } | null
+  if (!row?.rehearsal_id) return { error: 'The rehearsal could not be created. Please try again.' }
+  touch(slug); return { ok: true, id: row.rehearsal_id, count: row.invited }
 }
 
 export async function updateRehearsal(slug: string, id: string, _prev: Result | undefined, form: FormData): Promise<Result> {

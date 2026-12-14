@@ -66,7 +66,7 @@ export default async function SchedulePage({ params }: { params: Promise<{ slug:
                   {r.status === 'cancelled' ? <span className="rounded bg-red-100 px-2 py-0.5 text-xs text-red-800">Cancelled</span> : <span className={`rounded px-2 py-0.5 text-xs ${st.cls}`}>{st.text}</span>}
                 </div>
                 {r.song_count > 0 && <p className="text-sm text-slate-600">{r.song_count} {r.song_count === 1 ? 'song' : 'songs'} to rehearse.</p>}
-                {r.status === 'scheduled' && <RsvpButtons slug={slug} id={r.rehearsal_id} participant={r.participant_id} status={r.response_status} />}
+                {r.status === 'scheduled' && <RsvpButtons slug={slug} id={r.rehearsal_id} participant={r.participant_id} status={r.response_status} reconfirm={r.needs_reconfirmation} />}
               </li>
             )
           })}

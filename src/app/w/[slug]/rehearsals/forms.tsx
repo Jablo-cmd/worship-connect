@@ -19,6 +19,7 @@ function Msg({ state }: { state?: { error?: string; ok?: boolean } }) {
 }
 
 export function NewRehearsalForm({ slug, teams, services, orgWide }: { slug: string; teams: Opt[]; services: Opt[]; orgWide: boolean }) {
+  const [teamSel, setTeamSel] = useState<string>(orgWide ? "" : teams[0]?.id ?? "")
   const router = useRouter()
   const [state, action] = useActionState(createRehearsal.bind(null, slug), undefined)
   const { onSubmit, pending } = useKeepInput(action)
@@ -32,12 +33,12 @@ export function NewRehearsalForm({ slug, teams, services, orgWide }: { slug: str
           <label className="text-sm">Starts (church time)<input name="starts_local" type="datetime-local" required className={input} /></label>
           <label className="text-sm">Length (hours)<input name="duration_hours" type="number" step="0.25" min="0.25" max="12" defaultValue="2" className={input} /></label>
           <label className="text-sm">Where<input name="location_text" maxLength={200} className={input} placeholder="e.g. Church hall" /></label>
-          <label className="text-sm">Team<select name="team_id" defaultValue={orgWide ? '' : teams[0]?.id ?? ''} className={input}>{orgWide && <option value="">(whole church)</option>}{teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
+          <label className="text-sm">Team<select name="team_id" value={teamSel} onChange={(e) => setTeamSel(e.target.value)} className={input}>{orgWide && <option value="">(whole organisation)</option>}{teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}</select></label>
           <label className="text-sm">Preparing for<select name="service_id" defaultValue="" className={input}><option value="">(no service)</option>{services.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
         </div>
         <label className="block text-sm">Agenda<textarea name="agenda" maxLength={4000} rows={2} className={input} /></label>
         <label className="block text-sm">What do we want to achieve?<textarea name="objectives" maxLength={2000} rows={2} className={input} /></label>
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="invite_team" value="yes" defaultChecked /> Invite the whole team now</label>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="invite_team" value="yes" defaultChecked /> <span data-testid="invite-label">{teamSel ? 'Invite the whole team now' : 'Invite everyone now'}</span></label>
         {state?.error && <p role="alert" className="text-sm text-red-700">{state.error}</p>}
         <button disabled={pending} className={btn}>Create rehearsal</button>
       </form>
@@ -155,7 +156,7 @@ export function InvitePanel({ slug, id, hasTeam, candidates }: { slug: string; i
   const [busy, start] = useTransition(); const [msg, setMsg] = useState<string | null>(null)
   return (
     <div className="space-y-2 rounded-lg bg-slate-50 p-3">
-      {hasTeam && <div><button disabled={busy} className={ghost} onClick={() => start(async () => { const r = await inviteTeam(slug, id); setMsg(r.error ?? `Invited ${r.count ?? 0}.`) })}>Invite the whole team</button>{msg && <span role="status" className="ml-2 text-xs text-slate-700">{msg}</span>}</div>}
+      <div><button disabled={busy} className={ghost} onClick={() => start(async () => { const r = await inviteTeam(slug, id); setMsg(r.error ?? `Invited ${r.count ?? 0}.`) })}>{hasTeam ? 'Invite the whole team' : 'Invite everyone'}</button>{msg && <span role="status" className="ml-2 text-xs text-slate-700">{msg}</span>}</div>
       <form onSubmit={onSubmit} className="space-y-1">
         <p className="text-sm font-medium">Or choose people</p>
         <div className="grid max-h-40 gap-1 overflow-auto sm:grid-cols-2">{candidates.map((c) => <label key={c.id} className="flex items-center gap-2 text-sm"><input type="checkbox" name="membership_id" value={c.id} />{c.name}</label>)}</div>
@@ -171,11 +172,11 @@ export function MarkAllPresent({ slug, id }: { slug: string; id: string }) {
   return (<span><button disabled={pending} className={ghost} onClick={() => start(async () => { const r = await markAllPresent(slug, id); setMsg(r.error ?? `Marked ${r.count ?? 0} present.`) })}>Mark everyone present</button>{msg && <span role="status" className="ml-2 text-xs text-slate-700">{msg}</span>}</span>)
 }
 
-export function RsvpButtons({ slug, id, participant, status }: { slug: string; id: string; participant: string; status: string }) {
+export function RsvpButtons({ slug, id, participant, status, reconfirm = false }: { slug: string; id: string; participant: string; status: string; reconfirm?: boolean }) {
   const [pending, start] = useTransition(); const [err, setErr] = useState<string | null>(null)
   const send = (s: string) => start(async () => setErr((await rsvp(slug, id, participant, s)).error ?? null))
   return (
-    <div className="space-y-1"><div className="flex flex-wrap gap-2">
+    <div className="space-y-1">{reconfirm && <p role="status" data-testid="reconfirm" className="text-sm font-medium text-amber-800">This rehearsal changed. Please confirm again.</p>}<div className="flex flex-wrap gap-2">
       <button disabled={pending} className={`rounded px-3 py-1.5 text-sm font-medium ${status === 'accepted' ? 'bg-green-700 text-white' : 'border border-green-700 text-green-800'}`} onClick={() => send('accepted')}>I will be there</button>
       <button disabled={pending} className={`rounded px-3 py-1.5 text-sm font-medium ${status === 'tentative' ? 'bg-sky-700 text-white' : 'border border-sky-700 text-sky-800'}`} onClick={() => send('tentative')}>Maybe</button>
       <button disabled={pending} className={`rounded px-3 py-1.5 text-sm font-medium ${status === 'declined' ? 'bg-red-700 text-white' : 'border border-red-700 text-red-800'}`} onClick={() => send('declined')}>I can&apos;t come</button></div>

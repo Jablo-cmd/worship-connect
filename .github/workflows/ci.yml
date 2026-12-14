@@ -14,7 +14,7 @@ jobs:
       - name: Unit tests (audio validation, queue navigation, playback state)
         run: |
           npx vitest run --config vitest.unit.config.ts --reporter=default --reporter=json --outputFile=vitest-unit.json
-          node scripts/assert-test-counts.mjs vitest-unit.json 60
+          node scripts/assert-test-counts.mjs vitest-unit.json 64
       - run: npm run build
         env:
           NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321

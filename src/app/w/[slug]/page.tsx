@@ -51,9 +51,9 @@ export default async function WorkspaceHome({ params }: { params: Promise<{ slug
   }
   const upcoming = [...latest.values()].sort((a, b) => a.starts_at.localeCompare(b.starts_at)).slice(0, 3)
   const mySchedule = (((await supabase.rpc('my_schedule', { p_org: org })).data ?? []) as ScheduleRow[]).filter((r) => r.service_status !== 'cancelled')
-  const myRehearsals = (((await supabase.rpc('my_rehearsals', { p_org: org })).data ?? []) as MyRehearsal[]).filter((r) => r.status === 'scheduled')
+  const myRehearsals = (((await supabase.rpc('my_rehearsals', { p_org: org })).data ?? []) as MyRehearsal[])
   const myTasks = (((await supabase.rpc('my_tasks', { p_org: org })).data ?? []) as MyTask[])
-  const waitingReply = mySchedule.filter((r) => r.response_status === 'pending').length + myRehearsals.filter((r) => r.response_status === 'pending').length
+  const waitingReply = mySchedule.filter((r) => r.response_status === 'pending').length + myRehearsals.filter((r) => r.status === 'scheduled' && (r.response_status === 'pending' || r.needs_reconfirmation)).length
   const myAtt = ((await supabase.rpc('my_attendance', { p_org: org, p_since: new Date(new Date().getTime() - 90 * 86400000).toISOString().slice(0, 10) })).data ?? []) as ScoreRow[]
   const canAnnounce = myId ? await holdsOrgPerm(supabase, org, myId, 'announcements.publish') : false
   const oracle = myId ? await getMyOracle(supabase, myId, org) : null
@@ -200,7 +200,9 @@ export default async function WorkspaceHome({ params }: { params: Promise<{ slug
           {myRehearsals.slice(0, 2).map((r) => (
             <Link key={r.participant_id} href={`/w/${slug}/rehearsals/${r.rehearsal_id}`} className="block rounded-lg border border-slate-200 p-3 hover:bg-slate-50">
               <span className="font-medium text-indigo-700">{r.title}</span><span className="ml-2 text-sm text-slate-600">{fmtWhen(r.starts_at, r.timezone)}</span>
-              <span className={`ml-2 rounded px-2 py-0.5 text-xs ${STATUS[r.response_status].cls}`}>{STATUS[r.response_status].text}</span>
+              {r.status === 'cancelled'
+                ? <span className="ml-2 rounded bg-red-100 px-2 py-0.5 text-xs text-red-800">Cancelled</span>
+                : <><span className={`ml-2 rounded px-2 py-0.5 text-xs ${STATUS[r.response_status].cls}`}>{STATUS[r.response_status].text}</span>{r.needs_reconfirmation && <span className="ml-2 rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-900">Changed — confirm again</span>}</>}
               {r.song_count > 0 && <span className="mt-1 block text-sm text-slate-600">{r.song_count} {r.song_count === 1 ? 'song' : 'songs'} to rehearse</span>}
             </Link>
           ))}

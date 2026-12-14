@@ -25,7 +25,7 @@ export default async function RehearsalPage({ params }: { params: Promise<{ slug
   const [accRes, songsRes, partsRes, notesRes, attRes, tasksRes, asgRes, libRes, peopleRes, svcRes, teamRes, linkedRes] = await Promise.all([
     supabase.rpc('my_rehearsal_access', { p_org: org }),
     supabase.from('rehearsal_songs').select('id,position,song_id,focus_notes,planned_minutes').eq('rehearsal_id', id).order('position'),
-    supabase.from('rehearsal_participants').select('id,membership_id,response_status,required').eq('rehearsal_id', id),
+    supabase.from('rehearsal_participants').select('id,membership_id,response_status,required,needs_reconfirmation').eq('rehearsal_id', id),
     supabase.from('rehearsal_notes').select('id,kind,body,status,visibility,song_id,author_membership_id,created_at').eq('rehearsal_id', id).order('created_at', { ascending: false }),
     supabase.from('attendance_records').select('membership_id,status').eq('rehearsal_id', id),
     supabase.from('tasks').select('id,title,description,due_at,status,song_id').eq('rehearsal_id', id).order('created_at'),
@@ -77,7 +77,7 @@ export default async function RehearsalPage({ params }: { params: Promise<{ slug
         <section aria-label="Your reply" className="space-y-2 rounded-xl border border-indigo-200 bg-indigo-50 p-4">
           <h2 className="font-semibold">Will you be there?</h2>
           <p className="text-sm">Your answer: <span className={`rounded px-2 py-0.5 text-xs ${STATUS[myPart.response_status].cls}`}>{STATUS[myPart.response_status].text}</span> <span className="text-slate-600">Until you answer, your leader does not count you as coming.</span></p>
-          <RsvpButtons slug={slug} id={id} participant={myPart.id} status={myPart.response_status} />
+          <RsvpButtons slug={slug} id={id} participant={myPart.id} status={myPart.response_status} reconfirm={!!(myPart as { needs_reconfirmation?: boolean }).needs_reconfirmation} />
         </section>
       )}
 
