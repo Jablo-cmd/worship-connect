@@ -389,3 +389,9 @@ The privilege ceiling (§1.1 rule 5) applies as for every role: nobody can grant
 - `channels.manage` creates, archives and populates group spaces. It never grants reading a group space's messages (§2.6). A **space moderator** (a member of the space with the moderator flag) may add and remove that space's members, post its announcements, end its meetings and delete its messages.
 - `messages.moderate` removes messages in the **public space only**. `announcements.publish` posts organisation-wide announcements; a moderator may post announcements in their own space.
 - **Pings** go only to people who can read the same space as the sender. Any member may start a meeting in a space they can read.
+
+### 12.2 Performance tracks (M-064)
+
+- No new permission key. A member **manages tracks and performances** if they are an org member and hold `music.manage` or `production.manage` at organisation scope, or `rehearsals.manage` at any scope (so Music Director, Band Director and team leaders; not plain members).
+- **Every active member** can see ready tracks and every performance queue, preview and play them. Uploading, editing, archiving and queue changes need the management right above; the database checks every call.
+- Uploading requires the uploader to confirm the organisation has the right to use the recording. Limits: 50 MB per file, 500 tracks and 2 GB per organisation.

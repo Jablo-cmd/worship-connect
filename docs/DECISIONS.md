@@ -277,3 +277,7 @@ A music organisation has one public space (everyone) and any number of group spa
 ### D-057 — Attendance consistency score (M-063)
 **Status:** Accepted (2026-12-14)
 A member's score is points over counted rehearsals: present 100, late 60, absent 0. Excused rehearsals and rehearsals with no register marked are not counted for or against anyone. Ratings: consistent 85+, steady 70-84, irregular 50-69, needs a conversation under 50, and "too early to rate" under 3 counted rehearsals. Everyone sees their own score; others' scores need `attendance.view` for the team. The rule is computed in the database so every screen agrees.
+
+### D-058 — Performance tracks: private bucket, rights confirmation, operator playback (M-064)
+**Status:** Accepted (2026-12-14)
+Backing tracks, clicks and loops live in a dedicated private bucket (`performance-tracks`), not the general files registry. An upload is registered first (`register_track`, which needs the uploader's rights confirmation and enforces quotas), the browser uploads only to the path issued, then `finish_track` verifies the stored object and marks the track ready; unfinished uploads are readable only by their uploader and managers. Queue items never auto-start unless that item has `auto_next`; the live player cues the next track and waits for a tap by default. Playback is one operator device that preloads every track; there is no multi-device sync. Rights are self-declared, not verified. Archived tracks' objects are not yet physically deleted (a later server job).
