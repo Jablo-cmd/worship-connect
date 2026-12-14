@@ -1,8 +1,10 @@
-# Fellowship Divine
+# WorshipSphere
 
-**The all-inclusive church management system.**
+**Worship & Choir Management Platform. Connect. Rehearse. Worship.**
 
-Fellowship Divine is a multi-tenant SaaS platform that runs a whole church from one place. Every department (music, finance, operations, media, pastoral care and more) gets its own space behind a single sign-in, on top of a shared member database. Worship and music tooling is the first department module built; others follow.
+One platform. Every voice. One purpose. A product of Auris Nexus Technologies.
+
+WorshipSphere is a multi-tenant SaaS platform that runs a whole church from one place. Every department (music, finance, operations, media, pastoral care and more) gets its own space behind a single sign-in, on top of a shared member database. Worship and music tooling is the first department module built; others follow.
 
 ## Product promise
 
@@ -103,4 +105,4 @@ Documentation describes intended behaviour; it does not mean functionality or se
 9. Avoid unnecessary dependencies and scope changes.
 10. Never commit secrets or real sensitive test data.
 
-The product name is **Fellowship Divine** (decided 2026-12-02, first "Fellowship", then "Fellowship Divine"). The GitHub repository is still named `worship-connect`; renaming it is a separate, optional step. Visual identity and domain remain open.
+The product name is **WorshipSphere** (rebranded from "Fellowship Divine", decision D-060). Technical identifiers are deliberately unchanged: the GitHub repository `worship-connect`, the Vercel project `fellowship-divine`, the npm package name, the Supabase project, the custom domain and the `wc-*` storage names. Renaming any of them is a separate, optional step.

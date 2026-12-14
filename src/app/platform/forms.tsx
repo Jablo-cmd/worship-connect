@@ -21,7 +21,7 @@ export function AddChurchForm({ zones, defaultZone }: { zones: string[]; default
     <form action={action} className="space-y-3 rounded-xl bg-white p-4 shadow">
       <h2 className="text-lg font-semibold">Add a church</h2>
       <label className="block text-sm">Church name
-        <input name="name" required placeholder="Fellowship Divine Bedfordview" className={field} /></label>
+        <input name="name" required placeholder="e.g. Grace Community Choir" className={field} /></label>
       <label className="block text-sm">Email address of the church’s owner
         <input name="email" type="email" required placeholder="pastor@church.org" className={field} /></label>
       <label className="block text-sm">Where is the church? (time zone)

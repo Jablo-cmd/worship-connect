@@ -1,4 +1,4 @@
-# Fellowship Divine — Domain Model
+# WorshipSphere — Domain Model
 
 **Version:** 1.0 | **Status:** Conceptual model; SQL schema and policies require separate design review.
 

@@ -1,4 +1,4 @@
-# Fellowship Divine — Database and Architecture Reconciliation Audit
+# WorshipSphere — Database and Architecture Reconciliation Audit
 
 **Audit date:** 2026-12-02  
 **Repository:** `Jablo-cmd/worship-connect`  
@@ -9,7 +9,7 @@
 
 The repository contains **35 SQL migration files** under `supabase/migrations/`. The database planning documents still describe a state in which no migrations exist. That statement is now stale and must not be used to infer the deployed or repository schema.
 
-The existing implementation already has a meaningful global identity and multi-church foundation. Fellowship Divine should extend it rather than introduce a parallel identity system.
+The existing implementation already has a meaningful global identity and multi-church foundation. WorshipSphere should extend it rather than introduce a parallel identity system.
 
 No database migration or application feature was changed as part of this audit.
 

@@ -2,7 +2,7 @@
   "name": "fellowship-divine",
   "private": true,
   "version": "0.0.0",
-  "description": "Fellowship Divine - database foundation, migrations and security tests",
+  "description": "WorshipSphere - worship & choir management platform",
   "type": "module",
   "scripts": {
     "test": "vitest run",

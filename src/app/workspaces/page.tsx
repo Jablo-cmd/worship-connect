@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { SupportContact } from '@/components/support-contact'
+import { BrandLockup } from '@/components/brand/logo'
 import { SignOutButton } from './sign-out-button'
 
 type WS = { organisation_id: string; name: string; slug: string; my_status: string; mfa_required: boolean; mfa_satisfied: boolean }
@@ -20,7 +21,7 @@ export default async function WorkspacesPage() {
 
   if (!churches.length && !isAdmin) return (
     <main className="mx-auto max-w-md space-y-4 p-6 text-center">
-      <p className="text-2xl font-bold text-indigo-700">Fellowship Divine</p>
+      <BrandLockup size="md" tagline />
       <div className="space-y-2 rounded-xl bg-white p-6 shadow">
         <h1 className="text-xl font-semibold">Ask your church for an invitation</h1>
         <p className="text-slate-600">You are signed in, but you are not part of a church yet. Ask a leader at your church to send you an invitation, then open the link they give you.</p>

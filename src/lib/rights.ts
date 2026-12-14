@@ -4,7 +4,7 @@
 export const POLICY_VERSION = 'v1'
 export const POLICY_TITLE = 'Music rights: your church\'s responsibility'
 export const POLICY_POINTS = [
-  'Fellowship Divine does not check, grant or verify any copyright licence or permission. It records what your church tells it.',
+  'WorshipSphere does not check, grant or verify any copyright licence or permission. It records what your church tells it.',
   'You may store the lyrics of a song here only if your church has the right to do so: the song is your own work, it is in the public domain, your church holds a licence that covers storing and displaying the words (for example from CCLI or another licensing body, within its terms), or the rights holder has given written permission.',
   'A licence does not automatically cover every use. Check what yours allows (for example printing, projecting, or showing words to members on their own devices) before you switch storage on.',
   'Switch storage on one song at a time, only after you have recorded the rights basis and, for a licence or permission, its reference.',

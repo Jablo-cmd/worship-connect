@@ -3,6 +3,7 @@ import { Suspense, useState } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { createClient } from '@/lib/supabase/browser'
 import { SupportContact } from '@/components/support-contact'
+import { BrandLockup } from '@/components/brand/logo'
 
 function LoginForm() {
   const router = useRouter()
@@ -58,9 +59,13 @@ function LoginForm() {
 export default function LoginPage() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-6 p-4">
-      <p className="text-2xl font-bold text-indigo-700">Fellowship Divine</p>
+      <div className="space-y-1 text-center">
+        <BrandLockup size="lg" tagline />
+        <p className="text-sm text-slate-500">One platform. Every voice. One purpose.</p>
+      </div>
       <Suspense><LoginForm /></Suspense>
       <SupportContact />
+      <p className="text-xs text-slate-400">A product of Auris Nexus Technologies</p>
     </main>
   )
 }

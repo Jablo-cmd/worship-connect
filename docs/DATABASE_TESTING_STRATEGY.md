@@ -1,4 +1,4 @@
-# Fellowship Divine — Database Testing Strategy
+# WorshipSphere — Database Testing Strategy
 
 **Version:** 0.1 (draft for review) | **Status:** Test strategy specification. Repository test files now exist under `supabase/tests/database/` and `tests/integration/`; their presence is not proof they pass. No security control may be described as verified until the relevant tests pass (`TECHNICAL_ARCHITECTURE.md` §17.7).
 

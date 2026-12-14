@@ -22,7 +22,7 @@ export default async function PlatformPage() {
       </header>
       <AddChurchForm zones={zones} defaultZone="Africa/Johannesburg" />
       <section className="space-y-2">
-        <h2 className="font-semibold">Churches on Fellowship Divine ({churches.length})</h2>
+        <h2 className="font-semibold">Organisations on WorshipSphere ({churches.length})</h2>
         <ul className="space-y-2">
           {churches.map((c) => (
             <li key={c.organisation_id} className="space-y-2 rounded-xl bg-white p-4 shadow">

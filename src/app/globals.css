@@ -1,1 +1,52 @@
 @import "tailwindcss";
+
+/*
+ * WorshipSphere identity.
+ *   brand  = deep navy (primary: buttons, links, headings, wordmark)
+ *   accent = turquoise/cyan (sound-wave mark, focus, small highlights; use 600+ for text on white, 300-500 on navy)
+ *
+ * The app was built with Tailwind's `indigo-*` classes. Rather than touch 64 files, `indigo-*` is deliberately remapped to the
+ * navy brand ramp below, so every existing screen takes the new identity consistently and keeps its layout. New code should use
+ * `brand-*` and `accent-*` directly.
+ */
+@theme {
+  --color-brand-50: #f0f5fb;
+  --color-brand-100: #dce7f4;
+  --color-brand-200: #b9cfe8;
+  --color-brand-300: #8aaed3;
+  --color-brand-400: #5e8dbf;
+  --color-brand-500: #2a5b8c;
+  --color-brand-600: #163f6b;
+  --color-brand-700: #0f3156;
+  --color-brand-800: #0b2745;
+  --color-brand-900: #081c33;
+  --color-brand-950: #051222;
+
+  --color-accent-50: #ecfeff;
+  --color-accent-100: #cffafe;
+  --color-accent-200: #a5f3fc;
+  --color-accent-300: #67e8f9;
+  --color-accent-400: #22d3ee;
+  --color-accent-500: #06b6d4;
+  --color-accent-600: #0891b2;
+  --color-accent-700: #0e7490;
+  --color-accent-800: #155e75;
+
+  --color-indigo-50: var(--color-brand-50);
+  --color-indigo-100: var(--color-brand-100);
+  --color-indigo-200: var(--color-brand-200);
+  --color-indigo-300: var(--color-brand-300);
+  --color-indigo-400: var(--color-brand-400);
+  --color-indigo-500: var(--color-brand-500);
+  --color-indigo-600: var(--color-brand-600);
+  --color-indigo-700: var(--color-brand-700);
+  --color-indigo-800: var(--color-brand-800);
+  --color-indigo-900: var(--color-brand-900);
+  --color-indigo-950: var(--color-brand-950);
+}
+
+/* Consistent keyboard focus across the app: a clear turquoise ring that works on white and on navy. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-accent-500);
+  outline-offset: 2px;
+}

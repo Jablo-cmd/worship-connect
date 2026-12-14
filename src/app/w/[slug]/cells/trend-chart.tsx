@@ -18,7 +18,7 @@ function Bars({ title, rows, pick, unit }: { title: string; rows: TrendRow[]; pi
           const v = pick(r), x = PAD.l + i * bw
           return (
             <g key={r.month}>
-              <rect x={x + bw * 0.15} width={bw * 0.7} y={y(v)} height={y(0) - y(v)} rx="2" fill="#4338ca"><title>{`${monthLabel(r.month)}: ${v} ${unit}`}</title></rect>
+              <rect x={x + bw * 0.15} width={bw * 0.7} y={y(v)} height={y(0) - y(v)} rx="2" fill="#0f3156"><title>{`${monthLabel(r.month)}: ${v} ${unit}`}</title></rect>
               <text x={x + bw / 2} y={H - 8} textAnchor="middle" fontSize="10" fill="#475569">{monthLabel(r.month)}</text>
             </g>
           )

@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { BrandLockup } from '@/components/brand/logo'
 
 async function claim(formData: FormData) {
   'use server'
@@ -20,10 +21,10 @@ export default async function ClaimPage({ params, searchParams }: { params: Prom
   if (!user) redirect(`/login?next=${encodeURIComponent(`/claim/${token}`)}`)
   return (
     <main className="mx-auto max-w-md space-y-4 p-6">
-      <p className="text-center text-2xl font-bold text-indigo-700">Fellowship Divine</p>
+      <div className="text-center"><BrandLockup size="md" /></div>
       <form action={claim} className="space-y-3 rounded-xl bg-white p-6 shadow">
         <h1 className="text-xl font-semibold">Become the owner of your church</h1>
-        <p className="text-slate-600">You are signed in as <strong>{user.email}</strong>. Press the button to take charge of your church on Fellowship Divine. This link works only once, so use the same account you will sign in with from now on.</p>
+        <p className="text-slate-600">You are signed in as <strong>{user.email}</strong>. Press the button to take charge of your church on WorshipSphere. This link works only once, so use the same account you will sign in with from now on.</p>
         {failed && <p role="alert" className="text-sm text-red-700">This link is not valid any more. It may have been used already or it may have expired. Ask the platform administrator for a new one.</p>}
         <input type="hidden" name="token" value={token} />
         <button className="w-full rounded bg-indigo-600 px-4 py-2 font-medium text-white">Yes, make me the owner</button>

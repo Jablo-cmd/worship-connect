@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { getMyMembership, getWorkspace, isLeader } from '@/lib/workspace'
 import { PingListener } from '@/components/ping-listener'
+import { LogoMark } from '@/components/brand/logo'
 
 export default async function WorkspaceLayout({ children, params }: { children: React.ReactNode; params: Promise<{ slug: string }> }) {
   const { slug } = await params
@@ -14,6 +15,9 @@ export default async function WorkspaceLayout({ children, params }: { children: 
     <div className="mx-auto max-w-3xl p-6">
       <header className="mb-6 print:hidden flex flex-wrap items-center justify-between gap-3">
         <div>
+          <Link href={several ? '/workspaces' : `/w/${slug}`} aria-label="WorshipSphere" className="mb-1 inline-flex items-center gap-1.5 text-xs font-semibold text-brand-800">
+            <LogoMark size={20} /><span>Worship<span className="text-accent-700">Sphere</span></span>
+          </Link>
           {several && <Link href="/workspaces" className="text-sm text-indigo-700">&larr; My groups</Link>}
           <p className="text-2xl font-bold">{ws.name}</p>
         </div>

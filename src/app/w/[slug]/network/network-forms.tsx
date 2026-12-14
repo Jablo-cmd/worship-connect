@@ -13,7 +13,7 @@ export function CreateNetworkForm({ slug, churchName }: { slug: string; churchNa
     <form onSubmit={onSubmit} className="space-y-3 rounded-xl bg-white p-4 shadow">
       <h2 className="font-semibold">Make {churchName} a head office</h2>
       <p className="text-sm text-slate-600">Create your ministry network, then invite each branch church. Every branch keeps its own members and leaders. Its Owner must accept your invitation, and can leave at any time.</p>
-      <label className="block text-sm">Name of the ministry network<input name="name" required maxLength={120} className={input} placeholder="e.g. Fellowship Divine Ministries" /></label>
+      <label className="block text-sm">Name of the ministry network<input name="name" required maxLength={120} className={input} placeholder="e.g. Regional Worship Network" /></label>
       {state?.error && <p role="alert" className="text-sm text-red-700">{state.error}</p>}
       <button disabled={pending} className={btn}>Create network</button>
     </form>

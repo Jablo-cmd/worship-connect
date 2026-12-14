@@ -1,4 +1,4 @@
-# Fellowship Divine — User Workflows
+# WorshipSphere — User Workflows
 
 **Version:** 1.0 | **Status:** Initial UX baseline
 

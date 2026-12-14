@@ -26,4 +26,5 @@ export async function proxy(req: NextRequest) {
   return res
 }
 
-export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'] }
+// Static, non-secret brand files (icons, manifest, social image) must load on the sign-in page, so they skip the sign-in gate. Nothing else does.
+export const config = { matcher: ['/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|brand/).*)'] }

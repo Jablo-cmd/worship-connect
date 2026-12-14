@@ -1,4 +1,4 @@
-# Fellowship Divine — Technical Architecture
+# WorshipSphere — Technical Architecture
 
 **Version:** 1.0 | **Status:** Proposed architecture baseline
 
@@ -246,7 +246,7 @@ Paginate lists and messages; index observed query patterns; avoid unbounded real
 
 ## 18. Global platform architecture
 
-Fellowship Divine serves both church organisations and individual believers. Extend the existing modular monolith with three logical scopes; these are domain boundaries, not separate services or databases.
+WorshipSphere serves both church organisations and individual believers. Extend the existing modular monolith with three logical scopes; these are domain boundaries, not separate services or databases.
 
 1. **Global identity scope:** one Supabase Auth identity and one global profile per person, plus account security and personal preferences.
 2. **Global fellowship scope:** public church profiles, follows, discoverable communities, community memberships, community content and global event participation.
@@ -264,7 +264,7 @@ A global user can participate in all three scopes through the same account. A us
 - Do not use a single generic membership table to blur church, community and event relationships. Use distinct relationship tables or rigorously typed relationships with independent RLS policies.
 
 ### 18.2 Public discovery and denomination neutrality
-Public church/community discovery reads only published, explicitly public fields. Churches and communities may self-describe their Christian tradition or denominational affiliation. Fellowship Divine does not enforce, endorse or rank denominations; default search and recommendation ordering must not privilege one tradition. Any filters must be transparent and user-controlled.
+Public church/community discovery reads only published, explicitly public fields. Churches and communities may self-describe their Christian tradition or denominational affiliation. WorshipSphere does not enforce, endorse or rank denominations; default search and recommendation ordering must not privilege one tradition. Any filters must be transparent and user-controlled.
 
 ### 18.3 Global data and internationalisation
 Global-facing entities should be designed for country codes (ISO 3166-1 alpha-2), language tags (BCP 47), IANA timezones and currencies (ISO 4217) where applicable. Store timestamps as timestamptz and preserve the event's timezone. Localise display, not canonical stored identifiers. Do not assume South African formats, currency or timezones globally.

@@ -1,4 +1,4 @@
-# Fellowship Divine — Security and Privacy Baseline
+# WorshipSphere — Security and Privacy Baseline
 
 **Version:** 1.0 | **Status:** Mandatory implementation requirements
 
