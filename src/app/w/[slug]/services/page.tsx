@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import { PageHero } from '@/components/page-hero'
+import { MusicArt } from '@/components/art'
 import { getWorkspace } from '@/lib/workspace'
 import { fmtWhen } from '@/lib/tz'
 import { statusBadge, type Access, type RevisionRow, type ServiceRow } from '@/lib/services'
@@ -49,8 +51,7 @@ export default async function ServicesPage({ params }: { params: Promise<{ slug:
 
   return (
     <div className="space-y-4">
-      <MusicTabs slug={slug} here="services" />
-      <h1 className="text-xl font-semibold">Services</h1>
+      <PageHero tone="violet" icon="book" title="Services" art={<MusicArt className="w-full drop-shadow-2xl" />} text="Plan each service: who serves, which songs, and in what order." />
       {access.can_create && <NewServiceForm slug={slug} recent={recent} />}
       <section aria-labelledby="h-up" className="space-y-2">
         <h2 id="h-up" className="font-semibold">Coming up</h2>

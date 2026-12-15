@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import { PageHero, HeroChip, IconTile, TINTS } from '@/components/page-hero'
+import { ConnectArt } from '@/components/art'
 import { getMyMembership, getWorkspace } from '@/lib/workspace'
 import { holdsOrgPerm } from '@/lib/can'
 import { timeAgo, type SpaceRow } from '@/lib/spaces'
@@ -17,16 +19,18 @@ export default async function SpacesPage({ params }: { params: Promise<{ slug: s
   const spaces = (data ?? []) as SpaceRow[]
   return (
     <section className="space-y-4">
-      <div>
-        <h1 className="text-xl font-semibold">Spaces</h1>
-        <p className="text-sm text-slate-600">Each space is a room for one group: chat, announcements, urgent pings and instant meetings. Every group can run its own meeting at the same time.</p>
-      </div>
+      <PageHero tone="teal" icon="chat" title="Spaces" art={<ConnectArt className="w-full drop-shadow-2xl" />}
+        text="One room for each group: chat, announcements, urgent pings and instant meetings. Everyone stays connected.">
+        <HeroChip icon="users">{spaces.length} {spaces.length === 1 ? 'room' : 'rooms'}</HeroChip>
+        {spaces.reduce((n, s) => n + s.unread, 0) > 0 && <HeroChip icon="bell">{spaces.reduce((n, s) => n + s.unread, 0)} new messages</HeroChip>}
+      </PageHero>
       <ul className="grid gap-3 sm:grid-cols-2">
-        {spaces.map((s) => (
+        {spaces.map((s, i) => (
           <li key={s.id}>
-            <Link href={`/w/${slug}/spaces/${s.id}`} className="block h-full rounded-xl bg-white p-4 shadow hover:bg-slate-50">
+            <Link href={`/w/${slug}/spaces/${s.id}`} className="relative block h-full overflow-hidden rounded-xl bg-white p-4 pl-5 shadow ring-2 ring-transparent hover:ring-teal-200">
+              <span aria-hidden className={`absolute inset-y-0 left-0 w-1.5 bg-gradient-to-b ${TINTS[(i + 2) % TINTS.length].grad}`} />
               <span className="flex items-center justify-between gap-2">
-                <span className="text-lg font-semibold text-indigo-700"><span aria-hidden className="mr-2">{s.icon ?? '💬'}</span>{s.name}</span>
+                <span className="flex items-center gap-3 text-lg font-semibold text-indigo-700"><IconTile name={s.kind === 'public' ? 'users' : 'chat'} i={i + 2} size={40} />{s.name}</span>
                 {s.unread > 0 && <span className="rounded-full bg-indigo-600 px-2 py-0.5 text-xs font-medium text-white" aria-label={`${s.unread} unread`}>{s.unread}</span>}
               </span>
               {s.description && <span className="mt-1 block text-sm text-slate-600">{s.description}</span>}

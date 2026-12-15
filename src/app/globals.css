@@ -129,3 +129,41 @@ details[open] > summary::after { transform: rotate(-135deg); }
 .hairline-gold { background: linear-gradient(90deg, transparent, var(--color-gold-400), transparent); height: 1px; opacity: .55; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* ------------------------------------------------------------------------------------------------------------------------
+ * Motion and life: illustrations, magnetic menus, lifting cards. All of it stops for people who ask for reduced motion.
+ * ------------------------------------------------------------------------------------------------------------------------ */
+.magnet { transition: transform .22s cubic-bezier(.2, .9, .3, 1.3); will-change: transform; }
+.magnet[data-magnet=on] { transition: transform .08s linear; }
+.ws-glow { box-shadow: 0 0 0 1px rgb(255 255 255 / .35), 0 0 22px rgb(103 232 249 / .55); }
+
+@keyframes art-float { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-9px) rotate(4deg); } }
+@keyframes art-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes art-ring { 0% { transform: scale(1); opacity: .8; } 100% { transform: scale(3.2); opacity: 0; } }
+@keyframes art-eq { 0%, 100% { transform: scaleY(.35); } 50% { transform: scaleY(1.25); } }
+@keyframes art-flow { to { stroke-dashoffset: -48; } }
+@keyframes art-pulse { 0%, 100% { transform: scale(1); opacity: .25; } 50% { transform: scale(1.18); opacity: .1; } }
+@keyframes art-spin { to { transform: rotate(360deg); } }
+@keyframes art-beam { 0%, 100% { opacity: .85; } 50% { opacity: .5; } }
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.art-float { animation: art-float 4.5s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.art-bob { animation: art-bob 3.6s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.art-ring { animation: art-ring 2.4s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+.art-eq { animation: art-eq 1.1s ease-in-out infinite; transform-box: fill-box; transform-origin: bottom; }
+.art-e1 { animation-delay: .15s; } .art-e2 { animation-delay: .3s; } .art-e3 { animation-delay: .45s; } .art-e4 { animation-delay: .6s; }
+.art-flow { animation: art-flow 2.2s linear infinite; }
+.art-pulse { animation: art-pulse 3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.art-spin { animation: art-spin 9s linear infinite; transform-box: fill-box; }
+.art-beam { animation: art-beam 4s ease-in-out infinite; }
+.art-d1 { animation-delay: .8s; } .art-d2 { animation-delay: 1.6s; }
+main > * { animation: rise .35s ease-out both; }
+main > *:nth-child(2) { animation-delay: .05s; } main > *:nth-child(3) { animation-delay: .1s; } main > *:nth-child(n+4) { animation-delay: .15s; }
+
+/* Cards that are links lift and glow when you point at them. */
+a.rounded-xl.bg-white, a.rounded-2xl.bg-white { transition: transform .18s, box-shadow .18s; }
+a.rounded-xl.bg-white:hover, a.rounded-2xl.bg-white:hover { transform: translateY(-3px); box-shadow: 0 2px 4px rgb(15 35 71 / .06), 0 22px 36px -18px rgb(15 35 71 / .4); }
+
+@media (prefers-reduced-motion: reduce) {
+  .art-float, .art-bob, .art-ring, .art-eq, .art-flow, .art-pulse, .art-spin, .art-beam, main > * { animation: none !important; }
+  .magnet { transform: none !important; }
+}

@@ -1,0 +1,23 @@
+// Visual walk-through: screenshots of the main screens at desktop and phone width, plus a check that menu items are magnetic.
+// Writes PNGs to $LOOK_OUT (default /tmp/look). Not part of CI: it is for looking at the result.
+import { chromium, BASE, check, login, finish } from './common.mjs'
+import { mkdirSync } from 'node:fs'
+const out = process.env.LOOK_OUT ?? '/tmp/look'; mkdirSync(out, { recursive: true })
+const browser = await chromium.launch()
+const felix = await login(browser, 'felix')
+const shots = [['home', ''], ['rehearsals', '/rehearsals'], ['spaces', '/spaces'], ['songs', '/songs'], ['director', '/director'], ['people', '/members'], ['me', '/me']]
+for (const [n, p] of shots) { await felix.goto(`${BASE}/w/testband${p}`); await felix.waitForLoadState('networkidle'); await felix.waitForTimeout(700); await felix.screenshot({ path: `${out}/${n}.png` }) }
+// magnetic: move the pointer near (not on) a sub-menu pill and expect it to lean toward the pointer
+await felix.goto(`${BASE}/w/testband/rehearsals`); await felix.waitForLoadState('networkidle')
+const pill = felix.getByRole('link', { name: 'Attendance' }).first(); const box = await pill.boundingBox()
+await felix.mouse.move(box.x + box.width + 40, box.y + box.height / 2); await felix.mouse.move(box.x + box.width + 30, box.y + box.height / 2, { steps: 6 }); await felix.waitForTimeout(200)
+const tf = await pill.evaluate((el) => el.parentElement.style.transform)
+check('menu pill leans toward a nearby pointer', /translate3d\((?!0px)/.test(tf), tf)
+await felix.mouse.move(5, 700, { steps: 4 }); await felix.waitForTimeout(400)
+check('menu pill springs back when pointer leaves', (await pill.evaluate((el) => el.parentElement.style.transform)) === '')
+check('main menu has 40px+ targets', (await felix.getByRole('navigation', { name: 'Main menu' }).getByRole('link').first().boundingBox()).height >= 40)
+const m = await browser.newContext({ viewport: { width: 390, height: 800 }, hasTouch: true, isMobile: true }); const mp = await m.newPage()
+await mp.goto(`${BASE}/login`); await mp.getByLabel('Email').fill('felix@wc-test.example'); await mp.getByLabel('Password').fill('Wc-Test-Password-1!'); await mp.getByRole('button', { name: 'Sign in' }).click(); await mp.waitForURL((u) => !u.pathname.startsWith('/login'))
+for (const [n, p] of [['m-home', ''], ['m-rehearsals', '/rehearsals'], ['m-spaces', '/spaces']]) { await mp.goto(`${BASE}/w/testband${p}`); await mp.waitForLoadState('networkidle'); await mp.waitForTimeout(600); await mp.screenshot({ path: `${out}/${n}.png` }) }
+check('no sideways scroll on phone', await mp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1))
+await browser.close(); process.exit(finish())

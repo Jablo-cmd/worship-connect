@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import { PageHero } from '@/components/page-hero'
+import { MusicArt } from '@/components/art'
 import { getWorkspace } from '@/lib/workspace'
 import { NewSongForm } from './new-song-form'
 import { MusicTabs } from '@/components/music-tabs'
@@ -37,8 +39,7 @@ export default async function SongsPage({ params, searchParams }: { params: Prom
   const sel = 'mt-1 block rounded border border-slate-300 px-3 py-1.5 text-sm'
   return (
     <section className="space-y-4">
-      <MusicTabs slug={slug} here="songs" />
-      <h1 className="text-xl font-semibold">Our songs</h1>
+      <PageHero tone="violet" icon="note" title="Our songs" art={<MusicArt className="w-full drop-shadow-2xl" />} text="Every song with its key, words and parts, ready for rehearsal and Sunday." />
       <NewSongForm slug={slug} />
       <form className="flex flex-wrap items-end gap-2" role="search">
         <label className="text-sm">Find a song<input name="q" defaultValue={q} placeholder="Type a title or artist" className={sel} /></label>

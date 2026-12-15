@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import { PageHero, HeroChip, IconTile } from '@/components/page-hero'
+import { WelcomeArt } from '@/components/art'
 import { SPACE_LABEL, getMyMembership, getMyOracle, getWorkspace } from '@/lib/workspace'
 import { loadScopes } from '@/lib/scopes'
 import { holdsOrgPerm } from '@/lib/can'
@@ -92,10 +94,21 @@ export default async function WorkspaceHome({ params }: { params: Promise<{ slug
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="text-xl font-semibold">Welcome{me ? `, ${me.display_name}` : ''}</h1>
-        {oracle && <p className="text-sm text-slate-600">Your member number: <span className="font-mono font-semibold text-slate-900">{oracle}</span></p>}
-      </div>
+      <PageHero tone="navy" icon="home" title={<>Welcome{me ? `, ${me.display_name}` : ''}</>} art={<WelcomeArt className="w-full drop-shadow-2xl" />}
+        text="Everything for your worship team in one place. Pick a tile to get started.">
+        {waitingReply > 0 && <HeroChip icon="alert">{waitingReply} {waitingReply === 1 ? 'reply' : 'replies'} waiting for you</HeroChip>}
+        {oracle && <HeroChip icon="id">Member no. <span className="font-mono">{oracle}</span></HeroChip>}
+      </PageHero>
+
+      <nav aria-label="Quick start" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        {([['rehearsals', 'mic', 'Rehearsals', 'Your practice times', 0], ['songs', 'note', 'Songs', 'Words and keys', 1], ['services', 'book', 'Services', 'Plan Sunday', 1],
+          ['spaces', 'chat', 'Spaces', 'Chat with groups', 2], ['schedule', 'calendar', 'When I serve', 'My turns', 4], ['me', 'user', 'My details', 'Voice and contact', 5]] as const).map(([href, icon, label, hint, i]) => (
+          <Link key={href} href={`/w/${slug}/${href}`} className="group flex flex-col items-start gap-3 rounded-2xl bg-white p-4 shadow">
+            <IconTile name={icon} i={i} size={48} />
+            <span><span className="block font-bold text-slate-900">{label}</span><span className="block text-xs text-slate-500">{hint}</span></span>
+          </Link>
+        ))}
+      </nav>
 
       {importantNow.length > 0 && (
         <section aria-labelledby="h-ann" className="space-y-2">
@@ -119,8 +132,8 @@ export default async function WorkspaceHome({ params }: { params: Promise<{ slug
         <ul className="grid gap-3 sm:grid-cols-2">
           {spaces.map((sp) => (
             <li key={sp.id}>
-              <Link href={`/w/${slug}/spaces/${sp.id}`} className="block rounded-xl bg-white p-3 shadow hover:bg-slate-50">
-                <span className="font-medium text-indigo-700"><span aria-hidden className="mr-1">{sp.icon ?? '💬'}</span>{sp.name}</span>
+              <Link href={`/w/${slug}/spaces/${sp.id}`} className="flex items-center gap-3 rounded-xl bg-white p-3 shadow">
+                <IconTile name="chat" i={2} size={36} /><span className="font-semibold text-indigo-700">{sp.name}</span>
                 {sp.unread > 0 && <span className="ml-2 rounded-full bg-indigo-600 px-2 py-0.5 text-xs text-white">{sp.unread} new</span>}
                 {sp.open_meetings > 0 && <span className="ml-2 rounded bg-emerald-100 px-2 py-0.5 text-xs text-emerald-800">meeting live</span>}
               </Link>

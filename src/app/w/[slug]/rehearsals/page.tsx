@@ -1,4 +1,7 @@
 import Link from 'next/link'
+import { PageHero, HeroChip, IconTile } from '@/components/page-hero'
+import { SingerArt } from '@/components/art'
+import { Icon } from '@/components/icons'
 import { getWorkspace } from '@/lib/workspace'
 import { fmtWhen } from '@/lib/tz'
 import { STATUS } from '@/lib/roster'
@@ -39,13 +42,15 @@ export default async function RehearsalsPage({ params }: { params: Promise<{ slu
         const m = mine.get(r.id), st = m ? STATUS[m.response_status] : null
         return (
           <li key={r.id}>
-            <Link href={`/w/${slug}/rehearsals/${r.id}`} className="block rounded-xl bg-white p-3 shadow hover:bg-slate-50">
-              <span className="font-medium text-indigo-700">{r.title}</span><span className="ml-2 text-sm text-slate-600">{fmtWhen(r.starts_at, r.timezone)}</span>
+            <Link href={`/w/${slug}/rehearsals/${r.id}`} className="flex items-start gap-3 rounded-xl bg-white p-3 shadow hover:bg-rose-50/40">
+              <IconTile name="mic" i={r.status === 'cancelled' ? 5 : 0} size={40} />
+              <span className="min-w-0 flex-1"><span className="font-semibold text-indigo-700">{r.title}</span><span className="ml-2 text-sm text-slate-600">{fmtWhen(r.starts_at, r.timezone)}</span>
               {r.team_id && <span className="ml-2 text-xs text-slate-500">{teamName.get(r.team_id)}</span>}
               {r.status === 'cancelled' && <span className="ml-2 rounded bg-red-100 px-2 py-0.5 text-xs text-red-800">Cancelled</span>}
               {r.status === 'completed' && <span className="ml-2 rounded bg-slate-200 px-2 py-0.5 text-xs text-slate-700">Completed</span>}
               {st && r.status === 'scheduled' && <span className={`ml-2 rounded px-2 py-0.5 text-xs ${st.cls}`}>{st.text}</span>}
-              {r.location_text && <span className="block text-sm text-slate-600">{r.location_text}</span>}
+              {r.location_text && <span className="block text-sm text-slate-600">{r.location_text}</span>}</span>
+              <Icon name="arrow" size={18} className="mt-2 shrink-0 text-slate-400" />
             </Link>
           </li>
         )
@@ -55,8 +60,11 @@ export default async function RehearsalsPage({ params }: { params: Promise<{ slu
   const manageOrg = manageable.length > 0 || access.can_manage_org
   return (
     <div className="space-y-4">
-      <MusicTabs slug={slug} here="rehearsals" />
-      <h1 className="text-xl font-semibold">Rehearsals</h1>
+      <PageHero tone="rose" icon="mic" title="Rehearsals" art={<SingerArt className="w-full drop-shadow-2xl" />}
+        text={manageOrg ? 'Plan practice times, choose who is invited, and see who has replied.' : 'Your practice times. Open one to say if you are coming.'}>
+        <HeroChip icon="calendar">{upcoming.filter((r) => r.status === 'scheduled').length} coming up</HeroChip>
+        {[...mine.values()].filter((m) => m.status === 'scheduled' && (m.response_status === 'pending' || m.needs_reconfirmation)).length > 0 && <HeroChip icon="alert">{[...mine.values()].filter((m) => m.status === 'scheduled' && (m.response_status === 'pending' || m.needs_reconfirmation)).length} waiting for your reply</HeroChip>}
+      </PageHero>
       {manageOrg && <NewRehearsalForm slug={slug} people={((peopleRes.data ?? []) as { id: string; display_name: string }[]).map((p) => ({ id: p.id, name: p.display_name }))} instruments={[...new Set(((instRes.data ?? []) as { instrument: string }[]).map((i) => i.instrument))].sort()} teams={manageable} services={((svcRes.data ?? []) as { id: string; title: string; starts_at: string }[]).map((s) => ({ id: s.id, name: s.title }))} orgWide={access.can_manage_org} />}
       <section aria-labelledby="h-up" className="space-y-2">
         <h2 id="h-up" className="font-semibold">Upcoming</h2>
