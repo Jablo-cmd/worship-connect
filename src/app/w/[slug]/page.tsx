@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { PageHero, HeroChip, IconTile, TINTS } from '@/components/page-hero'
 import { WelcomeArt } from '@/components/art'
+import { CHURCH_FEATURES } from '@/lib/features'
 import { SPACE_LABEL, getMyMembership, getMyOracle, getWorkspace, isLeader } from '@/lib/workspace'
 import { loadScopes } from '@/lib/scopes'
 import { holdsOrgPerm } from '@/lib/can'
@@ -68,7 +69,7 @@ export default async function WorkspaceHome({ params }: { params: Promise<{ slug
   const myTasks = ((tasksRes.data ?? []) as MyTask[])
   const waitingReply = mySchedule.filter((r) => r.response_status === 'pending').length + myRehearsals.filter((r) => r.status === 'scheduled' && (r.response_status === 'pending' || r.needs_reconfirmation)).length
   const myAtt = (attRes.data ?? []) as ScoreRow[]
-  const depts = ((deptRes.data ?? []) as Dept[])
+  const depts = ((deptRes.data ?? []) as Dept[]).filter((d) => CHURCH_FEATURES || d.space === 'music')
   const myTeamIds = ((mine.data ?? []) as TM[]).map((r) => r.team_id)
   const mates = myTeamIds.length
     ? (await supabase.from('team_memberships').select('team_id,membership_id').eq('organisation_id', org).eq('status', 'active').in('team_id', myTeamIds)).data as TM[] | null
@@ -115,9 +116,9 @@ export default async function WorkspaceHome({ params }: { params: Promise<{ slug
       { href: 'teams', icon: 'star', label: 'Teams', hint: 'Choir, band, tech…', tint: 3 },
       { href: 'directory', icon: 'id', label: 'Contact list', hint: 'Phones and emails', tint: 3 },
       { href: 'invitations', icon: 'mail', label: 'Invite people', hint: 'Bring someone in', tint: 3 },
-      { href: 'structure', icon: 'gear', label: 'Set-up', hint: 'Departments and roles', tint: 3 },
-      { href: 'cells', icon: 'home', label: 'Home cells', hint: 'Small groups and visits', tint: 5 },
-      { href: 'network', icon: 'network', label: 'Network', hint: 'Linked churches', tint: 5 },
+      { href: 'structure', icon: 'gear', label: 'Set-up', hint: 'Teams and roles', tint: 3 },
+      { href: 'performance/tracks', icon: 'music', label: 'Track library', hint: 'Backing tracks and clicks', tint: 1 },
+      { href: 'services/positions', icon: 'stage', label: 'Positions', hint: 'Roles in a service', tint: 1 },
     ] : []),
   ]
   return (

@@ -1,4 +1,6 @@
 import Link from 'next/link'
+import { CHURCH_FEATURES } from '@/lib/features'
+import { notFound } from 'next/navigation'
 import { redirect } from 'next/navigation'
 import { getWorkspace } from '@/lib/workspace'
 import { meetingLabel, type Access, type CellRow, type Summary, type TrendRow } from '@/lib/cells'
@@ -12,6 +14,7 @@ const tile = 'rounded-xl bg-white p-4 shadow'
 /** Home cells. Pastors, admins and owners (cells.view) get the church-wide picture: counts, map, growth, every cell.
  *  Everyone else is sent to their own cell, or told they are not in one. The database decides who gets any rows at all. */
 export default async function CellsPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ status?: string }> }) {
+  if (!CHURCH_FEATURES) notFound()
   const { slug } = await params
   const { status = 'active' } = await searchParams
   const { supabase, ws } = await getWorkspace(slug)

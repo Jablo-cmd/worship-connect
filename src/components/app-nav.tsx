@@ -25,13 +25,12 @@ function sections(): Section[] {
     { key: 'spaces', label: 'Spaces', icon: 'chat', grad: 'from-teal-500 to-cyan-300', soft: 'bg-teal-50 text-teal-800', base: 'spaces', match: ['spaces', 'd'], subs: [
       { href: 'spaces', label: 'All spaces', icon: 'chat', hint: 'Chat, pings and meetings' },
     ] },
-    { key: 'people', label: 'People', icon: 'users', grad: 'from-amber-500 to-yellow-300', soft: 'bg-amber-50 text-amber-800', base: 'members', match: ['directory', 'teams', 'members', 'invitations', 'structure', 'network', 'cells'], leader: true, subs: [
+    { key: 'people', label: 'People', icon: 'users', grad: 'from-amber-500 to-yellow-300', soft: 'bg-amber-50 text-amber-800', base: 'members', match: ['directory', 'teams', 'members', 'invitations', 'structure'], leader: true, subs: [
       { href: 'members', label: 'People', icon: 'users', hint: 'Everyone in the group' },
       { href: 'teams', label: 'Teams', icon: 'star', hint: 'Choir, band, tech…' },
       { href: 'directory', label: 'Contact list', icon: 'id', hint: 'Phones and emails' },
       { href: 'invitations', label: 'Invite people', icon: 'mail', hint: 'Bring someone in' },
-      { href: 'structure', label: 'Set-up', icon: 'gear', hint: 'Departments and roles' },
-      { href: 'network', label: 'Network', icon: 'network', hint: 'Linked churches' },
+      { href: 'structure', label: 'Set-up', icon: 'gear', hint: 'Teams and roles' },
     ] },
     { key: 'me', label: 'Me', icon: 'user', grad: 'from-sky-500 to-indigo-400', soft: 'bg-sky-50 text-sky-800', base: 'me', match: ['me', 'notifications'], subs: [
       { href: 'me', label: 'My details', icon: 'user', hint: 'Voice part, instruments, contact' },

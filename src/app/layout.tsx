@@ -1,7 +1,7 @@
 import './globals.css'
 import type { Metadata, Viewport } from 'next'
 
-const DESCRIPTION = 'WorshipSphere is the worship & choir management platform for churches, choirs, worship teams and music ministries. Connect. Rehearse. Worship.'
+const DESCRIPTION = 'WorshipSphere is the worship & choir management platform for choirs, worship teams, bands and music ministries. Connect. Rehearse. Worship.'
 
 export const metadata: Metadata = {
   title: 'WorshipSphere',

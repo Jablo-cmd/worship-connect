@@ -1,3 +1,4 @@
+import { CHURCH_FEATURES } from '@/lib/features'
 import { getMyMembership, getMyOracle, getWorkspace } from '@/lib/workspace'
 import { PageHero, HeroLink, HeroChip } from '@/components/page-hero'
 import { ProfileForm } from './profile-form'
@@ -26,7 +27,7 @@ export default async function MyProfile({ params }: { params: Promise<{ slug: st
       <PageHero compact tone="sky" icon="user" title="My profile" text="Your voice part, instruments and contact details." />
       {oracle && <p className="text-sm text-slate-600">Your member number in {ws.name}: <span className="font-mono text-base font-semibold text-slate-900">{oracle}</span>. The letters at the front show your department. Quote it when a leader asks for your number. It is not a password.</p>}
       <p className="text-sm text-slate-600">Your name and contact details in <strong>{ws.name}</strong>. You are on {(teams.data ?? []).length} active {(teams.data ?? []).length === 1 ? 'team' : 'teams'}.</p>
-      <ProfileForm slug={slug} campuses={(campuses.data ?? []) as { id: string; name: string }[]}
+      <ProfileForm slug={slug} campuses={CHURCH_FEATURES ? (campuses.data ?? []) as { id: string; name: string }[] : []}
         profile={{ display_name: me?.display_name ?? '', craft: me?.craft ?? '', home_campus_id: me?.home_campus_id ?? null, phone: c.phone ?? '', contact_email: c.contact_email ?? '', preferred_method: c.preferred_method ?? '' }} />
       <MusicProfileForm slug={slug} voice={vps.map((v) => v.voice_part)} primaryVoice={vps.find((v) => v.is_primary)?.voice_part ?? ''} instruments={ins.map((i) => i.instrument)} primaryInstrument={ins.find((i) => i.is_primary)?.instrument ?? ''} />
     </section>

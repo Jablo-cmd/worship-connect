@@ -17,12 +17,12 @@ export default async function PlatformPage() {
   return (
     <main className="mx-auto max-w-2xl space-y-6 p-6">
       <header className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-indigo-700">All churches</h1>
+        <h1 className="text-2xl font-bold text-indigo-700">All groups</h1>
         <Link href="/workspaces" className="text-sm text-indigo-700">&larr; Back</Link>
       </header>
       <AddChurchForm zones={zones} defaultZone="Africa/Johannesburg" />
       <section className="space-y-2">
-        <h2 className="font-semibold">Organisations on WorshipSphere ({churches.length})</h2>
+        <h2 className="font-semibold">Groups on WorshipSphere ({churches.length})</h2>
         <ul className="space-y-2">
           {churches.map((c) => (
             <li key={c.organisation_id} className="space-y-2 rounded-xl bg-white p-4 shadow">
@@ -35,7 +35,7 @@ export default async function PlatformPage() {
                   </>}
             </li>
           ))}
-          {!churches.length && <li className="text-slate-600">No churches yet. Add the first one above.</li>}
+          {!churches.length && <li className="text-slate-600">No groups yet. Add the first one above.</li>}
         </ul>
       </section>
     </main>

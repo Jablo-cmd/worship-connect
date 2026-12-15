@@ -41,7 +41,7 @@ export default async function SongPage({ params }: { params: Promise<{ slug: str
   const steps = [
     { id: 'step-1', done: detailsDone, title: 'About the song', hint: 'The key and beat pattern are needed' },
     { id: 'step-2', done: hasOrder, title: 'Order of the song', hint: 'Verse, Chorus, Bridge… in the order you sing them' },
-    { id: 'step-3', done: rightsDone, title: 'Copyright', hint: 'Why our church may use this song' },
+    { id: 'step-3', done: rightsDone, title: 'Copyright', hint: 'Why we may use this song' },
     { id: 'step-4', done: wordsDone, title: 'The words', hint: 'Type or paste the lyrics' },
   ]
   const panel = 'rounded-xl bg-white shadow'
@@ -84,7 +84,7 @@ export default async function SongPage({ params }: { params: Promise<{ slug: str
         <div className="space-y-2 px-4 pb-4 text-sm text-slate-700">
           {lyricsOn
             ? <p>Open <strong>2. Order of the song</strong>. Under each part (Verse, Chorus…) press <strong>Add lyrics</strong>, or use <strong>Paste all the lyrics at once</strong> to fill every part in one go.</p>
-            : <p>The words can be added after step 3 is filled in{mine_.can_manage_rights ? ' and you press “Show the words of this song” there' : ', and a church leader who looks after copyright switches the words on'}.</p>}
+            : <p>The words can be added after step 3 is filled in{mine_.can_manage_rights ? ' and you press “Show the words of this song” there' : ', and a leader who looks after copyright switches the words on'}.</p>}
           {lyricsOn && !mine_.can_manage_music && lyricRows.length > 0 && <p className="text-xs text-slate-500">The words are shown with each part in step 2, with the copyright notice.</p>}
         </div>
       </details>

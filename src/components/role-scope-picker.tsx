@@ -16,7 +16,7 @@ export function RoleScopePicker({ roles, scopes, roleName = 'role', scopeName = 
   const role = roles.find((r) => r.id === roleId)
   const allowed = role?.assignable_scopes ?? ['organisation']
   const options = [
-    ...(allowed.includes('organisation') ? [{ value: 'organisation', label: 'Whole church' }] : []),
+    ...(allowed.includes('organisation') ? [{ value: 'organisation', label: 'Whole group' }] : []),
     ...scopes.filter((s) => allowed.includes(s.type)).map((s) => ({ value: s.value, label: `${s.label} (${s.type})` })),
   ]
   const effective = options.some((o) => o.value === scopeVal) ? scopeVal : (options[0]?.value ?? '')
@@ -40,7 +40,7 @@ export function RoleScopePicker({ roles, scopes, roleName = 'role', scopeName = 
             onChange={(e) => { setScopeVal(e.target.value); emit(roleId, e.target.value) }}>
             {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
-        ) : <span className="text-xs text-amber-700">Create a matching campus, ministry, department or team first (Structure tab).</span>
+        ) : <span className="text-xs text-amber-700">Create a matching department or team first (Set-up tab).</span>
       )}
       {!needsScope && <input type="hidden" name={scopeName} value="organisation" />}
     </div>

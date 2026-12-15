@@ -114,7 +114,7 @@ export function Arrangements({ slug, songId, items, lyrics, songKey, songBpm }: 
   const first = items.length === 0
   return (
     <section className="space-y-3" aria-label="Order of the song">
-      <p className="text-sm text-slate-600">Build the song in the order your band plays it: for example Verse, Chorus, Verse, Chorus, Bridge. Your church can keep more than one version (for example “Sunday band” and “Just guitar”).</p>
+      <p className="text-sm text-slate-600">Build the song in the order your band plays it: for example Verse, Chorus, Verse, Chorus, Bridge. Your group can keep more than one version (for example “Sunday band” and “Just guitar”).</p>
       <ul className="space-y-3">
         {items.map((a) => <ArrangementCard key={a.id} slug={slug} songId={songId} a={a} lyrics={lyrics} />)}
       </ul>

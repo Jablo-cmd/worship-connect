@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { CHURCH_FEATURES } from '@/lib/features'
 import { notFound } from 'next/navigation'
 import { getDisplayNumbers, getMyMembership, getWorkspace } from '@/lib/workspace'
 import { meetingLabel, ROLE_LABEL, type Access } from '@/lib/cells'
@@ -9,6 +10,7 @@ type Row = { id: string; membership_id: string; role: string }
 type Meeting = { id: string; met_on: string; attendance: number; visitors: number; notes: string | null }
 
 export default async function CellPage({ params }: { params: Promise<{ slug: string; cellId: string }> }) {
+  if (!CHURCH_FEATURES) notFound()
   const { slug, cellId } = await params
   const { supabase, ws } = await getWorkspace(slug)
   const org = ws.organisation_id

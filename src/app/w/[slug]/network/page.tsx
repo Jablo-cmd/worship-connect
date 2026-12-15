@@ -1,4 +1,6 @@
 import { getWorkspace } from '@/lib/workspace'
+import { CHURCH_FEATURES } from '@/lib/features'
+import { notFound } from 'next/navigation'
 import { span, type BranchInvite, type NetCell, type NetInfo, type NetRow } from '@/lib/network'
 import { AutoRefresh } from '@/components/auto-refresh'
 import { CellMap, type MapCell } from '../cells/cell-map'
@@ -17,6 +19,7 @@ function Light({ on }: { on: boolean }) {
 }
 
 export default async function NetworkPage({ params }: { params: Promise<{ slug: string }> }) {
+  if (!CHURCH_FEATURES) notFound()
   const { slug } = await params
   const { supabase, ws } = await getWorkspace(slug)
   const org = ws.organisation_id

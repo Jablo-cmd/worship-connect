@@ -33,7 +33,7 @@ export function NewRehearsalForm({ slug, teams, services, people, instruments, o
           <label className="text-sm sm:col-span-3">Title<input name="title" required maxLength={200} className={input} placeholder="e.g. Thursday choir practice" /></label>
           <label className="text-sm">Starts (local time)<input name="starts_local" type="datetime-local" required className={input} /></label>
           <label className="text-sm">Length (hours)<input name="duration_hours" type="number" step="0.25" min="0.25" max="12" defaultValue="2" className={input} /></label>
-          <label className="text-sm">Where<input name="location_text" maxLength={200} className={input} placeholder="e.g. Church hall" /></label>
+          <label className="text-sm">Where<input name="location_text" maxLength={200} className={input} placeholder="e.g. Rehearsal hall" /></label>
           <label className="text-sm sm:col-span-3">Preparing for<select name="service_id" defaultValue="" className={input}><option value="">(no service or performance)</option>{services.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
         </div>
         <label className="block text-sm">Agenda<textarea name="agenda" maxLength={4000} rows={2} className={input} /></label>
@@ -61,7 +61,7 @@ export function HeaderForm({ slug, id, title, startsLocal, hours, location, agen
       <form onSubmit={onSubmit} className="mt-3 space-y-3">
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="text-sm sm:col-span-3">Title<input name="title" required maxLength={200} defaultValue={title} className={input} /></label>
-          <label className="text-sm">Starts (church time)<input name="starts_local" type="datetime-local" required defaultValue={startsLocal} className={input} /></label>
+          <label className="text-sm">Starts (local time)<input name="starts_local" type="datetime-local" required defaultValue={startsLocal} className={input} /></label>
           <label className="text-sm">Length (hours)<input name="duration_hours" type="number" step="0.25" min="0.25" max="12" defaultValue={hours} className={input} /></label>
           <label className="text-sm">Where<input name="location_text" maxLength={200} defaultValue={location} className={input} /></label>
           <label className="text-sm sm:col-span-3">Preparing for<select name="service_id" defaultValue={serviceId} className={input}><option value="">(no service)</option>{services.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
@@ -223,7 +223,7 @@ export function TaskForm({ slug, id, participants, songs }: { slug: string; id: 
     <form ref={ref} onSubmit={onSubmit} className="space-y-2">
       <div className="grid gap-2 sm:grid-cols-3">
         <label className="text-sm sm:col-span-3">Task<input name="title" required maxLength={200} className={input} placeholder="e.g. Learn the alto line of the bridge" /></label>
-        <label className="text-sm">Due (church time)<input name="due_local" type="datetime-local" className={input} /></label>
+        <label className="text-sm">Due (local time)<input name="due_local" type="datetime-local" className={input} /></label>
         <label className="text-sm">Song<select name="song_id" defaultValue="" className={input}><option value="">(none)</option>{songs.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
       </div>
       <label className="block text-sm">Details<input name="description" maxLength={2000} className={input} /></label>

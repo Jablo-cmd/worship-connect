@@ -31,7 +31,7 @@ export default async function TeamsPage({ params }: { params: Promise<{ slug: st
             </Link>
           </li>
         ))}
-        {!list.length && <li className="text-slate-600">No teams yet. Create them on the Structure tab.</li>}
+        {!list.length && <li className="text-slate-600">No teams yet. Create them on the Set-up tab.</li>}
       </ul>
     </section>
   )

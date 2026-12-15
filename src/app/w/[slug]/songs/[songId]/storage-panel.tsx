@@ -15,7 +15,7 @@ export function StoragePanel({ slug, songId, basis, licenceReference, accepted, 
   const run = (fn: () => Promise<{ error?: string }>, done?: string) => start(async () => { const r = await fn(); setErr(r.error ?? null); setMsg(r.error ? null : done ?? null) })
   return (
     <section aria-labelledby="h-store" className="space-y-3 rounded-xl border border-indigo-200 bg-indigo-50 p-4">
-      <h2 id="h-store" className="font-semibold">Show the words of this song to the church</h2>
+      <h2 id="h-store" className="font-semibold">Show the words of this song to the team</h2>
       <p className="text-sm text-slate-700">Right now: <strong className={lyricsOn ? 'text-green-800' : 'text-slate-700'}>{lyricsOn ? 'the words are shown to members' : 'the words are hidden'}</strong>{storedCount > 0 && ` · ${storedCount} stored ${storedCount === 1 ? 'section' : 'sections'}`}</p>
 
       {!accepted && (
@@ -26,7 +26,7 @@ export function StoragePanel({ slug, songId, basis, licenceReference, accepted, 
           <button disabled={pending || !agree} className={btn} onClick={() => run(() => acceptRightsPolicy(slug), 'Policy accepted.')}>Yes, I agree</button>
         </div>
       )}
-      {accepted && <p className="text-sm text-green-800">You have already agreed to the church music rules (version {POLICY_VERSION}).</p>}
+      {accepted && <p className="text-sm text-green-800">You have already agreed to the music rules (version {POLICY_VERSION}).</p>}
 
       {!lyricsOn && blockers.filter((b) => !b.startsWith('Accept')).length > 0 && (
         <ul className="ml-5 list-disc text-sm text-amber-900">{blockers.filter((b) => !b.startsWith('Accept')).map((b) => <li key={b}>{b}</li>)}</ul>

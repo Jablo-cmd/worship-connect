@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { CHURCH_FEATURES } from '@/lib/features'
 
 export type ScopeType = 'organisation' | 'campus' | 'ministry' | 'department' | 'team'
 export type ScopeOpt = { value: string; type: Exclude<ScopeType, 'organisation'>; label: string }
@@ -8,7 +9,8 @@ export const SCOPE_TYPES: ScopeType[] = ['organisation', 'campus', 'ministry', '
 
 /** Loads the active structure items usable as role scopes, as "<type>:<uuid>" options. */
 export async function loadScopes(supabase: SupabaseClient, org: string): Promise<ScopeOpt[]> {
-  const lists = await Promise.all(TABLES.map(async ([type, table]) => {
+  const wanted = TABLES.filter(([type]) => CHURCH_FEATURES || (type !== 'campus' && type !== 'ministry'))
+  const lists = await Promise.all(wanted.map(async ([type, table]) => {
     const { data } = await supabase.from(table).select('id,name').eq('organisation_id', org).is('archived_at', null).order('name')
     return ((data ?? []) as { id: string; name: string }[]).map((r) => ({ value: `${type}:${r.id}`, type, label: r.name }))
   }))

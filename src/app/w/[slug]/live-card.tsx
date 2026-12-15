@@ -21,7 +21,7 @@ export function LiveCard({ slug, live, since, title, canSet }: { slug: string; l
         Service status
       </h2>
       <p className={`text-sm ${live ? 'font-medium text-green-700' : 'text-slate-600'}`}>
-        {live ? `Live now${title ? ` · ${title}` : ''}${since ? ` · live for ${span(since)}` : ''}` : 'Not live. Your head office (if you are in a network) sees this church as offline.'}
+        {live ? `Live now${title ? ` · ${title}` : ''}${since ? ` · live for ${span(since)}` : ''}` : 'Not live.'}
       </p>
       {canSet && !live && (
         <form onSubmit={goLive.onSubmit} className="flex flex-wrap items-end gap-2">

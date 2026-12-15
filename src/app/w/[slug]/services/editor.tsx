@@ -193,9 +193,9 @@ export function PublishPanel({ slug, id, status, revision, pending: unpublished,
   if (!canPublish && !canDelete) return null
   return (
     <section aria-labelledby="h-pub" className="space-y-3 rounded-xl border border-indigo-200 bg-indigo-50 p-4">
-      <h2 id="h-pub" className="font-semibold">Share with the church</h2>
+      <h2 id="h-pub" className="font-semibold">Share with the team</h2>
       <p className="text-sm text-slate-700">
-        {status === 'draft' && revision === 0 && 'The church cannot see this service yet. Press the green button when the plan is ready.'}
+        {status === 'draft' && revision === 0 && 'The team cannot see this service yet. Press the green button when the plan is ready.'}
         {status === 'draft' && revision > 0 && `Restored from cancellation. Members still see it as cancelled until you publish again.`}
         {status === 'published' && !unpublished && `The church sees this plan. Nothing new to send.`}
         {status === 'published' && unpublished && `You changed the plan. The church still sees the older one until you press the green button.`}
@@ -204,7 +204,7 @@ export function PublishPanel({ slug, id, status, revision, pending: unpublished,
       </p>
       {canPublish && (status === 'draft' || (status === 'published' && unpublished)) && (
         <form onSubmit={pub.onSubmit} className="space-y-2">
-          <label className="block text-sm">{revision === 0 ? 'Note for the record (optional)' : 'What changed? (optional, the church will read this)'}<input name="summary" maxLength={500} className={input} /></label>
+          <label className="block text-sm">{revision === 0 ? 'Note for the record (optional)' : 'What changed? (optional, the team will read this)'}<input name="summary" maxLength={500} className={input} /></label>
           {revision > 0 && <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="minor" /> Small change: do not tell people</label>}
           <Msg state={pubState} />
           <button disabled={pub.pending} className="rounded bg-green-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-60">{revision === 0 ? 'Show this plan to the church' : 'Send the changes to the church'}</button>

@@ -40,7 +40,7 @@ function LoginForm() {
   return (
     <form onSubmit={submit} className="w-full max-w-sm space-y-4 rounded-2xl bg-white p-8 shadow">
       <h1 className="text-2xl font-bold">{mode === 'signin' ? 'Sign in' : 'Create your account'}</h1>
-      {mode === 'signup' && <p className="text-sm text-slate-600">Make an account first. Then your church sends you an invitation link to join them.</p>}
+      {mode === 'signup' && <p className="text-sm text-slate-600">Make an account first. Then your group sends you an invitation link to join them.</p>}
       <label className="block text-sm">Email
         <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email"
           className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5" /></label>

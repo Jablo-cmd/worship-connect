@@ -1,3 +1,4 @@
+import { CHURCH_FEATURES } from '@/lib/features'
 import { SPACES, SPACE_LABEL, getWorkspace } from '@/lib/workspace'
 import { PageHero } from '@/components/page-hero'
 import { StructureSection, type Item, type ParentOpt } from './section'
@@ -20,15 +21,14 @@ export default async function StructurePage({ params }: { params: Promise<{ slug
   const opt = (letter: string, group: string, rs: Rec[]): ParentOpt[] => rs.map((r) => ({ value: `${letter}:${r.id}`, label: r.name, group }))
   return (
     <div className="space-y-4">
-      <PageHero compact tone="amber" icon="gear" title="Structure" />
-        <p className="text-sm text-slate-600">Campuses, ministries, departments and teams are all optional. Departments such as Music, Finance and Operations get their own space on the home screen. Everyone placed in a department (through one of its teams) signs in with 2-step verification.</p>
-      <StructureSection slug={slug} kind="campuses" title="Campuses" noun="campus" items={items(campuses)} />
-      <StructureSection slug={slug} kind="ministries" title="Ministries" noun="ministry" items={items(ministries)} parents={opt('c', 'Campuses', campuses)} />
+      <PageHero compact tone="amber" icon="gear" title="Set-up" text="Create the teams and departments for your music ministry." />
+      {CHURCH_FEATURES && <StructureSection slug={slug} kind="campuses" title="Campuses" noun="campus" items={items(campuses)} />}
+      {CHURCH_FEATURES && <StructureSection slug={slug} kind="ministries" title="Ministries" noun="ministry" items={items(ministries)} parents={opt('c', 'Campuses', campuses)} />}
       <StructureSection slug={slug} kind="departments" title="Departments" noun="department" items={items(departments, true)} categories={CATEGORIES}
-        spaces={SPACES.map((v) => ({ value: v, label: SPACE_LABEL[v] }))}
-        parents={[...opt('m', 'Ministries', ministries), ...opt('c', 'Campuses', campuses)]} />
+        spaces={SPACES.filter((v) => CHURCH_FEATURES || v === 'music').map((v) => ({ value: v, label: SPACE_LABEL[v] }))}
+        parents={CHURCH_FEATURES ? [...opt('m', 'Ministries', ministries), ...opt('c', 'Campuses', campuses)] : []} />
       <StructureSection slug={slug} kind="teams" title="Teams" noun="team" items={items(teams, true)} categories={CATEGORIES}
-        parents={[...opt('d', 'Departments', departments), ...opt('m', 'Ministries', ministries), ...opt('c', 'Campuses', campuses)]} />
+        parents={[...opt('d', 'Departments', departments.filter((d) => CHURCH_FEATURES || d.space === 'music')), ...(CHURCH_FEATURES ? [...opt('m', 'Ministries', ministries), ...opt('c', 'Campuses', campuses)] : [])]} />
     </div>
   )
 }

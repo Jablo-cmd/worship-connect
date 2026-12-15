@@ -15,7 +15,7 @@ export default async function WorkspacesPage() {
   const [{ data }, { data: isAdmin }] = await Promise.all([supabase.rpc('my_workspaces'), supabase.rpc('is_platform_admin')])
   const churches = (data ?? []) as WS[]
   const active = churches.filter((w) => w.my_status === 'active')
-  if (!isAdmin && active.length === 1) redirect(`/w/${active[0].slug}`)
+  if (active.length === 1) redirect(`/w/${active[0].slug}`)
 
   const signOutBtn = <SignOutButton email={user?.email} />
 
@@ -23,9 +23,9 @@ export default async function WorkspacesPage() {
     <main className="mx-auto max-w-md space-y-4 p-6 text-center">
       <BrandLockup size="md" tagline />
       <div className="space-y-2 rounded-xl bg-white p-6 shadow">
-        <h1 className="text-xl font-semibold">Ask your church for an invitation</h1>
-        <p className="text-slate-600">You are signed in, but you are not part of a church yet. Ask a leader at your church to send you an invitation, then open the link they give you.</p>
-        <p className="text-sm text-slate-500">Your sign-in email: <strong>{user?.email}</strong>. Give your church this exact email address.</p>
+        <h1 className="text-xl font-semibold">Ask your group for an invitation</h1>
+        <p className="text-slate-600">You are signed in, but you are not part of a group yet. Ask a leader at your group to send you an invitation, then open the link they give you.</p>
+        <p className="text-sm text-slate-500">Your sign-in email: <strong>{user?.email}</strong>. Give your group this exact email address.</p>
       </div>
       {signOutBtn}
       <SupportContact />
@@ -35,11 +35,11 @@ export default async function WorkspacesPage() {
   return (
     <main className="mx-auto max-w-2xl space-y-6 p-6">
       <header className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-indigo-700">{isAdmin ? 'Churches' : 'Your churches'}</h1>
+        <h1 className="text-2xl font-bold text-indigo-700">Choose your music space</h1>
         {signOutBtn}
       </header>
       {isAdmin && (
-        <Link href="/platform" className="block rounded-xl bg-indigo-600 p-4 text-center font-medium text-white shadow">Add a church / manage all churches</Link>
+        <Link href="/platform" className="block rounded-xl bg-indigo-600 p-4 text-center font-medium text-white shadow">Add a group / manage all groups</Link>
       )}
       <ul className="space-y-2">
         {churches.map((w) => (
@@ -50,7 +50,7 @@ export default async function WorkspacesPage() {
               : <span className="text-slate-500">{w.name} (your access is paused)</span>}
           </li>
         ))}
-        {!churches.length && <li className="text-slate-600">You have not opened a church yet. Use “Add a church” above to start one.</li>}
+        {!churches.length && <li className="text-slate-600">You have not opened a group yet. Use “Add a group” above to start one.</li>}
       </ul>
     </main>
   )

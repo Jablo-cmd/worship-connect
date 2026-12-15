@@ -51,7 +51,7 @@ export function TagEditor({ slug, songId, tags, suggestions }: { slug: string; s
   )
 }
 
-const BASES: [string, string][] = [['unknown', 'I do not know yet'], ['original_work', 'Written by our own church'], ['public_domain', 'Public domain (no one owns it any more)'], ['licensed_ccli', 'We have a CCLI licence'], ['licensed_other', 'We have another licence'], ['permission_granted', 'The owner gave us permission']]
+const BASES: [string, string][] = [['unknown', 'I do not know yet'], ['original_work', 'Written by our own team'], ['public_domain', 'Public domain (no one owns it any more)'], ['licensed_ccli', 'We have a CCLI licence'], ['licensed_other', 'We have another licence'], ['permission_granted', 'The owner gave us permission']]
 export type RightsValues = { rights_basis: string; copyright_holder: string | null; copyright_year: number | null; publisher: string | null; licence_reference: string | null; attribution_text: string | null; restrictions: string | null }
 
 export function RightsEditor({ slug, songId, values }: { slug: string; songId: string; values: RightsValues }) {
@@ -59,7 +59,7 @@ export function RightsEditor({ slug, songId, values }: { slug: string; songId: s
   const { onSubmit, pending } = useKeepInput(action)
   return (
     <form onSubmit={onSubmit} className="space-y-3">
-      <p className="text-sm text-slate-600">Tell us why your church is allowed to use this song. Choose the nearest answer. WorshipSphere does not check this for you; it is your church’s own record. You must fill this in before the words of the song can be stored.</p>
+      <p className="text-sm text-slate-600">Tell us why your group is allowed to use this song. Choose the nearest answer. WorshipSphere does not check this for you; it is your church’s own record. You must fill this in before the words of the song can be stored.</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="text-sm sm:col-span-2">How are we allowed to use this song?
           <select name="rights_basis" defaultValue={values.rights_basis} className={input}>{BASES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
