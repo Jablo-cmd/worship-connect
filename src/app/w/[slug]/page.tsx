@@ -28,7 +28,9 @@ export default async function WorkspaceHome({ params }: { params: Promise<{ slug
   const me = await getMyMembership(supabase, org)
   const myId = me?.id ?? ''
   const nowIso = new Date().toISOString()
-  const [spacesRes, annRes, deptRes, mine, contact, myAssigns, roles, scopes, pendingInv, suspended, teamsRes, deps] = await Promise.all([
+  const sinceIso = new Date(new Date().getTime() - 90 * 86400000).toISOString().slice(0, 10)
+  const [spacesRes, annRes, deptRes, mine, contact, myAssigns, roles, scopes, pendingInv, suspended, teamsRes, deps,
+    revRes, tzRes, scheduleRes, rehearsalsRes, accessRes, tasksRes, attRes, canAnnounce, oracle, memberRes, leader] = await Promise.all([
     supabase.rpc('my_spaces', { p_org: org }),
     supabase.from('announcements').select('id,space_id,title,body,important,pinned,author_membership_id,created_at,expires_at').eq('organisation_id', org).order('created_at', { ascending: false }).limit(12),
     supabase.rpc('my_departments', { p_org: org }),
@@ -41,10 +43,17 @@ export default async function WorkspaceHome({ params }: { params: Promise<{ slug
     supabase.from('memberships').select('id', { count: 'exact', head: true }).eq('organisation_id', org).eq('status', 'suspended'),
     supabase.from('teams').select('id,name,category,department_id').eq('organisation_id', org).is('archived_at', null),
     supabase.from('departments').select('id,name').eq('organisation_id', org),
-  ])
-  const [revRes, tzRes] = await Promise.all([
     supabase.from('service_revisions').select('service_id,revision_number,kind,is_material,title,starts_at').eq('organisation_id', org).gte('starts_at', new Date(new Date().getTime() - 3 * 3600000).toISOString()).order('starts_at').limit(40),
     supabase.from('organisations').select('timezone').eq('id', org).single(),
+    supabase.rpc('my_schedule', { p_org: org }),
+    supabase.rpc('my_rehearsals', { p_org: org }),
+    supabase.rpc('my_rehearsal_access', { p_org: org }),
+    supabase.rpc('my_tasks', { p_org: org }),
+    supabase.rpc('my_attendance', { p_org: org, p_since: sinceIso }),
+    myId ? holdsOrgPerm(supabase, org, myId, 'announcements.publish') : Promise.resolve(false),
+    myId ? getMyOracle(supabase, myId, org) : Promise.resolve(null),
+    supabase.from('memberships').select('id,display_name').eq('organisation_id', org).eq('status', 'active'),
+    me ? isLeader(supabase, org, me.id) : Promise.resolve(false),
   ])
   const tz = (tzRes.data as { timezone: string } | null)?.timezone ?? 'UTC'
   const latest = new Map<string, { service_id: string; revision_number: number; kind: string; is_material: boolean; title: string; starts_at: string }>()
@@ -52,21 +61,19 @@ export default async function WorkspaceHome({ params }: { params: Promise<{ slug
     const cur = latest.get(r.service_id); if (!cur || r.revision_number > cur.revision_number) latest.set(r.service_id, r)
   }
   const upcoming = [...latest.values()].sort((a, b) => a.starts_at.localeCompare(b.starts_at)).slice(0, 3)
-  const mySchedule = (((await supabase.rpc('my_schedule', { p_org: org })).data ?? []) as ScheduleRow[]).filter((r) => r.service_status !== 'cancelled')
-  const myRehearsals = (((await supabase.rpc('my_rehearsals', { p_org: org })).data ?? []) as MyRehearsal[])
-  const dirAcc = (((await supabase.rpc('my_rehearsal_access', { p_org: org })).data ?? []) as { can_manage_org: boolean; manageable_teams: string[] }[])[0]
+  const mySchedule = ((scheduleRes.data ?? []) as ScheduleRow[]).filter((r) => r.service_status !== 'cancelled')
+  const myRehearsals = ((rehearsalsRes.data ?? []) as MyRehearsal[])
+  const dirAcc = ((accessRes.data ?? []) as { can_manage_org: boolean; manageable_teams: string[] }[])[0]
   const isDirector = !!dirAcc && (dirAcc.can_manage_org || dirAcc.manageable_teams.length > 0)
-  const myTasks = (((await supabase.rpc('my_tasks', { p_org: org })).data ?? []) as MyTask[])
+  const myTasks = ((tasksRes.data ?? []) as MyTask[])
   const waitingReply = mySchedule.filter((r) => r.response_status === 'pending').length + myRehearsals.filter((r) => r.status === 'scheduled' && (r.response_status === 'pending' || r.needs_reconfirmation)).length
-  const myAtt = ((await supabase.rpc('my_attendance', { p_org: org, p_since: new Date(new Date().getTime() - 90 * 86400000).toISOString().slice(0, 10) })).data ?? []) as ScoreRow[]
-  const canAnnounce = myId ? await holdsOrgPerm(supabase, org, myId, 'announcements.publish') : false
-  const oracle = myId ? await getMyOracle(supabase, myId, org) : null
+  const myAtt = (attRes.data ?? []) as ScoreRow[]
   const depts = ((deptRes.data ?? []) as Dept[])
   const myTeamIds = ((mine.data ?? []) as TM[]).map((r) => r.team_id)
   const mates = myTeamIds.length
     ? (await supabase.from('team_memberships').select('team_id,membership_id').eq('organisation_id', org).eq('status', 'active').in('team_id', myTeamIds)).data as TM[] | null
     : []
-  const memberRows = ((await supabase.from('memberships').select('id,display_name').eq('organisation_id', org).eq('status', 'active')).data ?? []) as { id: string; display_name: string }[]
+  const memberRows = (memberRes.data ?? []) as { id: string; display_name: string }[]
   const names = new Map(memberRows.map((m) => [m.id, m.display_name]))
   const teamById = new Map(((teamsRes.data ?? []) as Team[]).map((t) => [t.id, t]))
   const depName = new Map(((deps.data ?? []) as { id: string; name: string }[]).map((d) => [d.id, d.name]))
@@ -92,7 +99,6 @@ export default async function WorkspaceHome({ params }: { params: Promise<{ slug
     susp > 0 && { href: `/w/${slug}/members`, text: `${susp} suspended ${susp === 1 ? 'member' : 'members'}` },
   ].filter(Boolean) as { href: string; text: string }[]
 
-  const leader = me ? await isLeader(supabase, org, me.id) : false
   type Tile = { href: string; icon: string; label: string; hint: string; tint: number }
   const launcher: Tile[] = [
     { href: 'rehearsals', icon: 'mic', label: 'Rehearsals', hint: 'Practice times and replies', tint: 0 },

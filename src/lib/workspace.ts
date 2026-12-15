@@ -1,4 +1,5 @@
 import { notFound, redirect } from 'next/navigation'
+import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
 
 export type Workspace = { organisation_id: string; name: string; slug: string; my_status: string; mfa_required: boolean; mfa_satisfied: boolean }
@@ -10,10 +11,11 @@ export const SPACE_LABEL: Record<string, string> = { music: 'Music', finance: 'F
 /** Resolves the caller's ACTIVE workspace by slug. Visibility is enforced by the database, not by this lookup.
  *  Department members whose session has not passed the second factor are sent to /mfa. This redirect is only the friendly
  *  path: the database already returns nothing for such a session, so skipping it would show an empty church, not data. */
+const myWorkspaces = cache(async () => { const supabase = await createClient(); const { data } = await supabase.rpc('my_workspaces'); return (data ?? []) as Workspace[] })
 export async function getWorkspace(slug: string) {
   const supabase = await createClient()
-  const { data } = await supabase.rpc('my_workspaces')
-  const ws = ((data ?? []) as Workspace[]).find((w) => w.slug === slug && w.my_status === 'active')
+  const data = await myWorkspaces()
+  const ws = data.find((w) => w.slug === slug && w.my_status === 'active')
   if (!ws) notFound()
   if (ws.mfa_required && !ws.mfa_satisfied) redirect(`/mfa?next=${encodeURIComponent(`/w/${slug}`)}`)
   return { supabase, ws }
@@ -31,11 +33,11 @@ export function friendlyError(error: { message: string; code?: string }): string
 }
 
 /** The caller's own active membership id in this workspace (RLS always shows a user their own row). */
-export async function getMyMembership(supabase: Awaited<ReturnType<typeof createClient>>, org: string) {
+export const getMyMembership = cache(async (supabase: Awaited<ReturnType<typeof createClient>>, org: string) => {
   const { data: { user } } = await supabase.auth.getUser()
   const { data } = await supabase.from('memberships').select('id,display_name,home_campus_id,craft').eq('organisation_id', org).eq('user_id', user?.id ?? '').maybeSingle()
   return data as { id: string; display_name: string; home_campus_id: string | null; craft: string | null } | null
-}
+})
 
 /** Member numbers as people read them: department code + oracle number (for example M54992 or US54992). The database returns
  *  only the numbers this viewer may see (their own, and those of people whose contact details they may see). */
@@ -52,7 +54,7 @@ export async function getMyOracle(supabase: Awaited<ReturnType<typeof createClie
 
 /** True for anyone who holds a role beyond the plain `member` role in this church (leaders, pastors, directors, owners…).
  *  Used only to decide which menu links to show: the database still decides what each person may actually see or do. */
-export async function isLeader(supabase: Awaited<ReturnType<typeof createClient>>, org: string, membershipId: string) {
+export const isLeader = cache(async (supabase: Awaited<ReturnType<typeof createClient>>, org: string, membershipId: string) => {
   const { data } = await supabase.from('membership_role_assignments').select('roles(system_key)').eq('organisation_id', org).eq('membership_id', membershipId).is('revoked_at', null)
   return ((data ?? []) as unknown as { roles: { system_key: string | null } | null }[]).some((a) => a.roles?.system_key !== 'member')
-}
+})

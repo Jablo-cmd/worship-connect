@@ -9,10 +9,14 @@ export default async function WorkspaceLayout({ children, params }: { children: 
   const { slug } = await params
   const { supabase, ws } = await getWorkspace(slug)
   const me = await getMyMembership(supabase, ws.organisation_id)
-  const leader = me ? await isLeader(supabase, ws.organisation_id, me.id) : false
-  const [{ data: isAdmin }, { data: all }] = await Promise.all([supabase.rpc('is_platform_admin'), supabase.rpc('my_workspaces')])
+  // one round of parallel calls instead of five in a row
+  const [leader, { data: isAdmin }, { data: all }, unread] = await Promise.all([
+    me ? isLeader(supabase, ws.organisation_id, me.id) : Promise.resolve(false),
+    supabase.rpc('is_platform_admin'),
+    supabase.rpc('my_workspaces'),
+    me ? supabase.from('notifications').select('id', { count: 'exact', head: true }).eq('organisation_id', ws.organisation_id).is('read_at', null).then((r) => r.count ?? 0) : Promise.resolve(0),
+  ])
   const several = isAdmin || ((all ?? []) as { my_status: string }[]).filter((w) => w.my_status === 'active').length > 1
-  const { count: unread } = me ? await supabase.from('notifications').select('id', { count: 'exact', head: true }).eq('organisation_id', ws.organisation_id).is('read_at', null) : { count: 0 }
   return (
     <div className="min-h-screen">
       <header className="surface-midnight print:hidden text-white">
@@ -28,7 +32,7 @@ export default async function WorkspaceLayout({ children, params }: { children: 
                 {several && <Link href="/workspaces" className="text-xs text-brand-200 hover:text-white">&larr; My groups</Link>}
               </div>
             </div>
-            {me && <NotificationBell slug={slug} org={ws.organisation_id} me={me.id} initial={unread ?? 0} />}
+            {me && <NotificationBell slug={slug} org={ws.organisation_id} me={me.id} initial={unread} />}
           </div>
           <AppNav slug={slug} leader={leader} />
         </div>

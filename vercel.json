@@ -1,3 +1,4 @@
 {
+  "regions": ["lhr1"],
   "crons": [{ "path": "/api/cron/track-cleanup", "schedule": "17 3 * * *" }]
 }
