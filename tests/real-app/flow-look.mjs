@@ -40,4 +40,11 @@ const m = await browser.newContext({ viewport: { width: 390, height: 800 }, hasT
 await mp.goto(`${BASE}/login`); await mp.getByLabel('Email').fill('felix@wc-test.example'); await mp.getByLabel('Password').fill('Wc-Test-Password-1!'); await mp.getByRole('button', { name: 'Sign in' }).click(); await mp.waitForURL((u) => !u.pathname.startsWith('/login'))
 for (const [n, p] of [['m-home', ''], ['m-rehearsals', '/rehearsals'], ['m-spaces', '/spaces']]) { await mp.goto(`${BASE}/w/testband${p}`); await mp.waitForLoadState('networkidle'); await mp.waitForTimeout(600); await mp.screenshot({ path: `${out}/${n}.png` }) }
 check('no sideways scroll on phone', await mp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1))
+// sign out is in the header on every page, and it works
+await felix.goto(`${BASE}/w/testband/rehearsals`); await felix.waitForLoadState('networkidle')
+check('Sign out is in the header', (await felix.locator('header.surface-midnight').getByTestId('sign-out').count()) === 1)
+await felix.getByTestId('sign-out').click(); await felix.waitForURL((u) => u.pathname.startsWith('/login'), { timeout: 15000 }).catch(() => {})
+check('signing out lands on the sign-in page', /\/login/.test(felix.url()))
+await felix.goto(`${BASE}/w/testband/rehearsals`); await felix.waitForURL((u) => u.pathname.startsWith('/login'), { timeout: 15000 }).catch(() => {})
+check('and the session is really gone', /\/login/.test(felix.url()))
 await browser.close(); process.exit(finish())

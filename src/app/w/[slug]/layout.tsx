@@ -3,6 +3,7 @@ import { getMyMembership, getWorkspace, isLeader } from '@/lib/workspace'
 import { PingListener } from '@/components/ping-listener'
 import { LogoMark } from '@/components/brand/logo'
 import { NotificationBell } from '@/components/notification-bell'
+import { HeaderSignOut } from '@/components/header-sign-out'
 import { AppNav } from '@/components/app-nav'
 
 export default async function WorkspaceLayout({ children, params }: { children: React.ReactNode; params: Promise<{ slug: string }> }) {
@@ -31,7 +32,10 @@ export default async function WorkspaceLayout({ children, params }: { children: 
                 {several && <Link href="/workspaces" className="text-xs text-brand-200 hover:text-white">&larr; My music spaces</Link>}
               </div>
             </div>
-            {me && <NotificationBell slug={slug} org={ws.organisation_id} me={me.id} initial={unread} />}
+            <div className="flex shrink-0 items-center gap-2">
+              {me && <NotificationBell slug={slug} org={ws.organisation_id} me={me.id} initial={unread} />}
+              <HeaderSignOut />
+            </div>
           </div>
           <AppNav slug={slug} leader={leader} />
         </div>
