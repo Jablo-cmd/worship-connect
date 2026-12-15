@@ -174,7 +174,7 @@ export function LivePlayer({ title, userId, org, queue }: { title: string; userI
         <p className="text-sm text-slate-300">{e ? `${KINDS[e.track.kind] ?? e.track.kind}${e.track.musical_key ? ` · Key ${e.track.musical_key}` : ''}${e.track.bpm ? ` · ${e.track.bpm} BPM` : ''}` : ''}</p>
         {e?.item.cue_note && <p className="mt-3 rounded-lg bg-amber-300 px-3 py-2 text-xl font-semibold text-slate-900">{e.item.cue_note}</p>}
         <div className="mt-4">
-          <input type="range" aria-label="Position" min={0} max={Math.max(1, snap.duration)} step={0.1} value={Math.min(snap.position, snap.duration || 0)} className="h-8 w-full"
+          <input type="range" aria-label="Position" min={0} max={Math.max(1, snap.duration)} step={0.1} value={Math.min(snap.position, snap.duration || 0)} className="h-10 w-full"
             disabled={snap.state === 'empty' || snap.state === 'error'} onChange={(ev) => engine.current?.seek(Number(ev.target.value))} />
           <div className="flex justify-between font-mono text-sm"><span>{fmtDur(snap.position)}</span><span>-{fmtDur(Math.max(0, snap.duration - snap.position))}</span></div>
         </div>
@@ -186,7 +186,7 @@ export function LivePlayer({ title, userId, org, queue }: { title: string; userI
           <button className={`${big} bg-slate-700`} disabled={cur + 1 >= queue.length} onClick={() => go(nextIndex(cur, queue.length))}>Next ▶▶</button>
         </div>
         <label className="mt-4 flex items-center gap-3 text-sm">Volume
-          <input type="range" aria-label="Volume" min={0} max={1} step={0.01} value={snap.volume} className="h-8 flex-1" onChange={(ev) => engine.current?.setVolume(Number(ev.target.value))} />
+          <input type="range" aria-label="Volume" min={0} max={1} step={0.01} value={snap.volume} className="h-10 flex-1" onChange={(ev) => engine.current?.setVolume(Number(ev.target.value))} />
           <span className="w-10 text-right font-mono">{Math.round(snap.volume * 100)}%</span></label>
         <p className="mt-2 text-xs text-slate-400">Keys: Space play/pause · ←/→ previous/next · F fade out · Esc stop. Sound goes to this device&apos;s normal audio output (stereo).</p>
       </div>

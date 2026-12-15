@@ -32,10 +32,10 @@ export function NotificationBell({ slug, org, me, initial }: { slug: string; org
 
   const badge = unreadBadge(count)
   return (
-    <Link href={`/w/${slug}/notifications`} className="relative inline-flex items-center rounded px-2 py-1 text-sm text-slate-700 hover:bg-slate-100"
+    <Link href={`/w/${slug}/notifications`} className="relative inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/5 px-2.5 py-1.5 text-sm text-white/90 hover:bg-white/15"
       aria-label={count > 0 ? `Notifications, ${count} unread` : 'Notifications'}>
-      <span aria-hidden>🔔</span>
-      {badge && <span data-testid="unread-badge" className="ml-1 min-w-5 rounded-full bg-accent-600 px-1.5 text-center text-xs font-semibold text-white">{badge}</span>}
+      <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M6 9a6 6 0 1 1 12 0c0 5 2 6 2 6H4s2-1 2-6" /><path d="M10 19a2 2 0 0 0 4 0" /></svg>
+      {badge && <span data-testid="unread-badge" className="min-w-5 rounded-full bg-accent-500 px-1.5 text-center text-xs font-bold text-brand-950">{badge}</span>}
     </Link>
   )
 }

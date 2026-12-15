@@ -10,17 +10,26 @@
  * `brand-*` and `accent-*` directly.
  */
 @theme {
-  --color-brand-50: #f0f5fb;
-  --color-brand-100: #dce7f4;
-  --color-brand-200: #b9cfe8;
-  --color-brand-300: #8aaed3;
-  --color-brand-400: #5e8dbf;
-  --color-brand-500: #2a5b8c;
-  --color-brand-600: #163f6b;
-  --color-brand-700: #0f3156;
-  --color-brand-800: #0b2745;
-  --color-brand-900: #081c33;
-  --color-brand-950: #051222;
+  --color-brand-50: #f3f6fb;
+  --color-brand-100: #e1e8f5;
+  --color-brand-200: #c3d1ea;
+  --color-brand-300: #93abd6;
+  --color-brand-400: #5f80be;
+  --color-brand-500: #34589b;
+  --color-brand-600: #1f3f7a;
+  --color-brand-700: #17305f;
+  --color-brand-800: #0f2347;
+  --color-brand-900: #0a1832;
+  --color-brand-950: #060f20;
+
+  --color-gold-300: #e6cf9c;
+  --color-gold-400: #d8b872;
+  --color-gold-500: #c79d4c;
+  --color-gold-600: #a67f33;
+
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1.125rem;
 
   --color-accent-50: #ecfeff;
   --color-accent-100: #cffafe;
@@ -50,3 +59,73 @@
   outline: 2px solid var(--color-accent-500);
   outline-offset: 2px;
 }
+
+
+/* ------------------------------------------------------------------------------------------------------------------------
+ * Professional shell. Plain (unlayered) rules so they apply across every screen without editing each page.
+ * Principles: quiet neutral canvas, midnight chrome, one confident primary colour, turquoise only as a signal, gold for premium accents.
+ * ------------------------------------------------------------------------------------------------------------------------ */
+html { background: #eef1f6; }
+body {
+  font-family: var(--font-sans);
+  font-feature-settings: "cv11", "ss01";
+  letter-spacing: -0.006em;
+  background:
+    radial-gradient(1200px 420px at 50% -120px, rgba(31, 63, 122, 0.10), transparent 70%),
+    #eef1f6;
+}
+@layer base {
+  h1, h2, h3 { letter-spacing: -0.02em; color: var(--color-brand-900); }
+  h1 { font-weight: 700; }
+}
+
+/* Cards: white surface, hairline border, soft layered shadow (replaces the flat default shadow everywhere). */
+.rounded-xl.bg-white, .rounded-2xl.bg-white {
+  border: 1px solid rgb(15 35 71 / 0.08);
+  box-shadow: 0 1px 2px rgb(15 35 71 / 0.04), 0 12px 28px -16px rgb(15 35 71 / 0.22);
+}
+.rounded-xl.bg-indigo-50, .rounded-xl.bg-brand-50 { border-color: rgb(31 63 122 / 0.18); }
+
+/* Primary buttons: deep gradient with a lit top edge, lifts on hover. */
+.bg-indigo-600 {
+  background-image: linear-gradient(180deg, #2a4f94 0%, #1a3770 100%);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 1px 2px rgb(10 24 50 / 0.3), 0 6px 14px -8px rgb(10 24 50 / 0.6);
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.bg-indigo-600:hover:not(:disabled) { background-image: linear-gradient(180deg, #33599f 0%, #1f4080 100%); }
+.bg-indigo-600:active:not(:disabled) { transform: translateY(1px); }
+button, a { transition: background-color .15s, border-color .15s, box-shadow .15s, color .15s, transform .08s; }
+button:not(:disabled), summary { cursor: pointer; }
+
+/* Fields */
+input:not([type=checkbox]):not([type=radio]), select, textarea {
+  border-radius: 0.5rem; border-color: rgb(15 35 71 / 0.2); background-color: #fff;
+  transition: border-color .15s, box-shadow .15s;
+}
+input:not([type=checkbox]):not([type=radio]):hover, select:hover, textarea:hover { border-color: rgb(15 35 71 / 0.35); }
+input:not([type=checkbox]):not([type=radio]):focus, select:focus, textarea:focus {
+  outline: none; border-color: var(--color-accent-600); box-shadow: 0 0 0 3px rgb(8 145 178 / 0.22);
+}
+input[type=checkbox], input[type=radio] { accent-color: var(--color-brand-600); }
+
+/* Collapsible panels read as proper accordions */
+details > summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+details > summary::-webkit-details-marker { display: none; }
+details > summary::after { content: ""; width: .5rem; height: .5rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); opacity: .55; transition: transform .15s; flex: none; margin-right: .25rem; }
+details[open] > summary::after { transform: rotate(-135deg); }
+
+/* Quiet, dark scrollbars on the horizontal navigation */
+.ws-scroll { scrollbar-width: none; -ms-overflow-style: none; }
+.ws-scroll::-webkit-scrollbar { display: none; }
+
+/* Midnight surfaces used by the app shell and the sign-in screen */
+.surface-midnight {
+  background:
+    radial-gradient(900px 380px at 85% -10%, rgb(8 145 178 / 0.28), transparent 60%),
+    radial-gradient(700px 320px at 0% 110%, rgb(52 88 155 / 0.35), transparent 60%),
+    linear-gradient(180deg, #0f2347 0%, #091630 100%);
+}
+.hairline-gold { background: linear-gradient(90deg, transparent, var(--color-gold-400), transparent); height: 1px; opacity: .55; }
+
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

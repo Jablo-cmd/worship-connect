@@ -4,17 +4,17 @@ export type NotificationRow = {
 }
 
 export const NOTIFICATION_KIND: Record<string, { icon: string; label: string }> = {
-  rehearsal_invited: { icon: '🎶', label: 'Invitation' },
-  rehearsal_series: { icon: '🔁', label: 'Weekly rehearsals' },
-  rehearsal_time_changed: { icon: '🕒', label: 'Time changed' },
-  rehearsal_venue_changed: { icon: '📍', label: 'Venue changed' },
-  rehearsal_changed: { icon: '✏️', label: 'Rehearsal changed' },
-  rehearsal_cancelled: { icon: '🚫', label: 'Cancelled' },
-  rehearsal_restored: { icon: '✅', label: 'Back on' },
-  rehearsal_removed: { icon: '➖', label: 'Removed' },
-  rehearsal_reminder: { icon: '⏰', label: 'Reminder' },
-  rehearsal_nudge: { icon: '🙋', label: 'Please reply' },
-  announcement: { icon: '📣', label: 'Announcement' },
+  rehearsal_invited: { icon: '♪', label: 'Invitation' },
+  rehearsal_series: { icon: '↻', label: 'Weekly rehearsals' },
+  rehearsal_time_changed: { icon: '◷', label: 'Time changed' },
+  rehearsal_venue_changed: { icon: '⌖', label: 'Venue changed' },
+  rehearsal_changed: { icon: '✎', label: 'Rehearsal changed' },
+  rehearsal_cancelled: { icon: '⊘', label: 'Cancelled' },
+  rehearsal_restored: { icon: '✓', label: 'Back on' },
+  rehearsal_removed: { icon: '−', label: 'Removed' },
+  rehearsal_reminder: { icon: '◔', label: 'Reminder' },
+  rehearsal_nudge: { icon: '?', label: 'Please reply' },
+  announcement: { icon: '!', label: 'Announcement' },
 }
 
 export function kindOf(kind: string) { return NOTIFICATION_KIND[kind] ?? { icon: '🔔', label: 'Notification' } }
