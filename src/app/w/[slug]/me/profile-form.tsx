@@ -13,9 +13,6 @@ export function ProfileForm({ slug, profile, campuses }: { slug: string; profile
     <form onSubmit={onSubmit} className="space-y-3 rounded-xl bg-white p-4 shadow">
       <label className="block text-sm">Display name
         <input name="display_name" required maxLength={100} defaultValue={profile.display_name} className={input} /></label>
-      <label className="block text-sm">What you sing or play
-        <input name="craft" maxLength={120} defaultValue={profile.craft} placeholder="e.g. Background Vocal / Lead Singer, Alto  ·  Bass Guitar  ·  FOH Engineer" className={input} />
-        <span className="text-xs text-slate-500">Shown next to your name so everyone knows your part.</span></label>
       {campuses.length > 0 && (
         <label className="block text-sm">Home campus
           <select name="home_campus" defaultValue={profile.home_campus_id ?? ''} className={input}>

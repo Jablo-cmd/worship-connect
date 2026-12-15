@@ -76,6 +76,11 @@ createServer(async (req, res) => {
       if (g === 'refresh_token') { const u = refreshTokens.get(b.refresh_token); if (!u) return json(res, 400, { error: 'invalid_grant', error_description: 'Invalid Refresh Token' }); const s = session(u); refreshTokens.set(s.refresh_token, u); return json(res, 200, s) }
       return json(res, 400, { error: 'unsupported_grant_type' })
     }
+    if (p === '/auth/v1/signup') {   // stand-in for GoTrue sign-up: creates the account with the metadata the form sent, and signs it in (no e-mail confirmation locally)
+      const b = JSON.parse((await body(req)).toString() || '{}')
+      const id = await psql(`insert into auth.users (email, encrypted_password, raw_user_meta_data) values (lower(:'e'), extensions.crypt(:'p', extensions.gen_salt('bf')), :'m'::jsonb) returning id`, { e: b.email ?? '', p: b.password ?? '', m: JSON.stringify(b.data ?? {}) })
+      const s = session({ id, email: String(b.email).toLowerCase() }); refreshTokens.set(s.refresh_token, { id, email: String(b.email).toLowerCase() }); return json(res, 200, s)
+    }
     if (p === '/auth/v1/user') { const c = bearer(req); return c?.sub ? json(res, 200, user(c)) : json(res, 401, { code: 401, msg: 'invalid JWT', error_code: 'bad_jwt' }) }
     if (p === '/auth/v1/logout') { res.statusCode = 204; return res.end() }
 

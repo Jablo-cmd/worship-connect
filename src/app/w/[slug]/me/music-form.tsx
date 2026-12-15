@@ -5,12 +5,26 @@ import { saveMusicProfile } from './actions'
 
 const input = 'mt-1 block w-full rounded border border-slate-300 px-3 py-2 text-sm'
 
-export function MusicProfileForm({ slug, voice, primaryVoice, instruments, primaryInstrument }: { slug: string; voice: string[]; primaryVoice: string; instruments: string[]; primaryInstrument: string }) {
+export function MusicProfileForm({ slug, voice, primaryVoice, instruments, primaryInstrument, craft }: { slug: string; voice: string[]; primaryVoice: string; instruments: string[]; primaryInstrument: string; craft: string }) {
   const [state, action, pending] = useActionState(saveMusicProfile.bind(null, slug), undefined)
+  // Answered once, when the account was created. After that this is a read-only summary: nothing here is meant to be fixed later.
+  if (voice.length > 0 || instruments.length > 0) {
+    return (
+      <section className="space-y-2 rounded-xl bg-white p-4 shadow" data-testid="music-summary">
+        <h2 className="font-semibold">What you do</h2>
+        {craft && <p className="text-sm text-slate-800">{craft}</p>}
+        <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
+          {voice.length > 0 && <div><dt className="text-slate-500">Voice part(s)</dt><dd className="font-medium">{voice.map((v) => (VOICE_LABEL[v] ?? v) + (v === primaryVoice ? ' (main)' : '')).join(', ')}</dd></div>}
+          {instruments.length > 0 && <div><dt className="text-slate-500">Instrument(s)</dt><dd className="font-medium">{instruments.map((i) => i + (i.toLowerCase() === primaryInstrument.toLowerCase() ? ' (main)' : '')).join(', ')}</dd></div>}
+        </dl>
+        <p className="text-xs text-slate-500">You gave these when you created your account. Your leaders use them to invite the right people.</p>
+      </section>
+    )
+  }
   return (
     <form action={action} className="space-y-3 rounded-xl bg-white p-4 shadow" data-testid="music-form">
-      <h2 className="font-semibold">Voice and instruments</h2>
-      <p className="text-sm text-slate-600">Your leaders use this to invite the right people, for example only the altos or only the drummers.</p>
+      <h2 className="font-semibold">Tell us what you do</h2>
+      <p className="text-sm text-slate-600">Your account was made before we asked at sign-up, so please answer once here. Your leaders use this to invite the right people, for example only the altos or only the drummers.</p>
       <fieldset><legend className="text-sm font-medium">Voice part(s)</legend>
         <div className="mt-1 flex flex-wrap gap-3">{VOICE_PARTS.map((v) => <label key={v} className="flex items-center gap-1 text-sm"><input type="checkbox" name="voice" value={v} defaultChecked={voice.includes(v)} data-testid={`voice-${v}`} /> {VOICE_LABEL[v]}</label>)}</div>
       </fieldset>

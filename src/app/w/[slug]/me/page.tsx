@@ -24,12 +24,12 @@ export default async function MyProfile({ params }: { params: Promise<{ slug: st
   const c = (contact.data ?? {}) as { phone?: string | null; contact_email?: string | null; preferred_method?: string | null }
   return (
     <section className="space-y-4">
-      <PageHero compact tone="sky" icon="user" title="My profile" text="Your voice part, instruments and contact details." />
+      <PageHero compact tone="sky" icon="user" title="My profile" text="What you do, and your contact details." />
       {oracle && <p className="text-sm text-slate-600">Your member number in {ws.name}: <span className="font-mono text-base font-semibold text-slate-900">{oracle}</span>. The letters at the front show your department. Quote it when a leader asks for your number. It is not a password.</p>}
       <p className="text-sm text-slate-600">Your name and contact details in <strong>{ws.name}</strong>. You are on {(teams.data ?? []).length} active {(teams.data ?? []).length === 1 ? 'team' : 'teams'}.</p>
       <ProfileForm slug={slug} campuses={CHURCH_FEATURES ? (campuses.data ?? []) as { id: string; name: string }[] : []}
         profile={{ display_name: me?.display_name ?? '', craft: me?.craft ?? '', home_campus_id: me?.home_campus_id ?? null, phone: c.phone ?? '', contact_email: c.contact_email ?? '', preferred_method: c.preferred_method ?? '' }} />
-      <MusicProfileForm slug={slug} voice={vps.map((v) => v.voice_part)} primaryVoice={vps.find((v) => v.is_primary)?.voice_part ?? ''} instruments={ins.map((i) => i.instrument)} primaryInstrument={ins.find((i) => i.is_primary)?.instrument ?? ''} />
+      <MusicProfileForm slug={slug} craft={me?.craft ?? ''} voice={vps.map((v) => v.voice_part)} primaryVoice={vps.find((v) => v.is_primary)?.voice_part ?? ''} instruments={ins.map((i) => i.instrument)} primaryInstrument={ins.find((i) => i.is_primary)?.instrument ?? ''} />
     </section>
   )
 }

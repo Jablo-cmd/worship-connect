@@ -13,7 +13,7 @@ export async function saveProfile(slug: string, _prev: MeResult | undefined, for
   const { supabase, ws } = await getWorkspace(slug)
   const me = await getMyMembership(supabase, ws.organisation_id)
   if (!me) return { error: 'You do not have permission to do that.' }
-  const upd = await supabase.from('memberships').update({ display_name: name, craft: text('craft').slice(0, 120) || null, home_campus_id: text('home_campus') || null }).eq('id', me.id).select('id')
+  const upd = await supabase.from('memberships').update({ display_name: name, home_campus_id: text('home_campus') || null }).eq('id', me.id).select('id')
   if (upd.error) return { error: friendlyError(upd.error) }
   const { error } = await supabase.from('membership_contacts').upsert({
     membership_id: me.id, organisation_id: ws.organisation_id, phone: text('phone') || null,
