@@ -13,6 +13,14 @@ for (const [n, p] of [['home', ''], ['set-up', '/structure'], ['teams', '/teams'
   await felix.goto(`${BASE}/w/testband${p}`); await felix.waitForLoadState('networkidle'); const t = (await felix.locator('body').innerText()).toLowerCase()
   check(`${n} page shows no church, campus, ministry or home-cell wording`, !/church|campus|home cell|head office|ministries/.test(t), (t.match(/church|campus|home cell|head office|ministries/) ?? [])[0])
 }
+// no repeated section names in the header, and no sub-menu bar when there is only one choice
+for (const [p, label] of [['/me', 'Me'], ['/spaces', 'Spaces'], ['/rehearsals', 'Rehearsals'], ['/songs', 'Music'], ['/members', 'People']]) {
+  await felix.goto(`${BASE}/w/testband${p}`); await felix.waitForLoadState('networkidle')
+  const n = await felix.locator('header.surface-midnight').getByText(label, { exact: true }).count()
+  check(`"${label}" appears once in the header on ${p}`, n === 1, n)
+}
+await felix.goto(`${BASE}/w/testband/me`); await felix.waitForLoadState('networkidle')
+check('Me has no one-item sub-menu bar', (await felix.getByRole('navigation', { name: 'Me menu' }).count()) === 0)
 // layout: the main menu is one even row, and its right edge lines up with the page content
 await felix.mouse.move(5, 5); await felix.goto(`${BASE}/w/testband/rehearsals`); await felix.waitForLoadState('networkidle'); await felix.waitForTimeout(300)
 const tiles = await felix.getByRole('navigation', { name: 'Main menu' }).getByRole('link').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), r: r.right } }))

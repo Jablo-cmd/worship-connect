@@ -12,7 +12,7 @@ function sections(): Section[] {
   return [
     { key: 'home', label: 'Home', icon: 'home', grad: 'from-cyan-400 to-blue-600', soft: 'bg-cyan-50 text-cyan-800', base: '', match: [''], subs: [] },
     { key: 'rehearsals', label: 'Rehearsals', icon: 'mic', grad: 'from-rose-500 to-orange-400', soft: 'bg-rose-50 text-rose-800', base: 'rehearsals', match: ['rehearsals', 'register', 'director'], subs: [
-      { href: 'rehearsals', label: 'Rehearsals', icon: 'calendar', hint: 'Practice times and your replies' },
+      { href: 'rehearsals', label: 'Schedule', icon: 'calendar', hint: 'Practice times and your replies' },
       { href: 'register', label: 'Attendance', icon: 'clipboard', hint: 'Who came, who was late' },
       { href: 'director', label: 'Director', icon: 'chart', hint: 'Replies and what needs attention', leader: true },
     ] },
@@ -26,7 +26,7 @@ function sections(): Section[] {
       { href: 'spaces', label: 'All spaces', icon: 'chat', hint: 'Chat, pings and meetings' },
     ] },
     { key: 'people', label: 'People', icon: 'users', grad: 'from-amber-500 to-yellow-300', soft: 'bg-amber-50 text-amber-800', base: 'members', match: ['directory', 'teams', 'members', 'invitations', 'structure'], leader: true, subs: [
-      { href: 'members', label: 'People', icon: 'users', hint: 'Everyone in the group' },
+      { href: 'members', label: 'Members', icon: 'users', hint: 'Everyone in the group' },
       { href: 'teams', label: 'Teams', icon: 'star', hint: 'Choir, band, tech…' },
       { href: 'directory', label: 'Contact list', icon: 'id', hint: 'Phones and emails' },
       { href: 'invitations', label: 'Invite people', icon: 'mail', hint: 'Bring someone in' },
@@ -61,9 +61,8 @@ export function AppNav({ slug, leader }: { slug: string; leader: boolean }) {
           )
         })}
       </nav>
-      {subs.length > 0 && (
-        <nav aria-label={`${current.label} menu`} className="ws-scroll mb-3 flex items-center gap-2 overflow-x-auto rounded-2xl bg-black/20 p-1.5 ring-1 ring-white/10">
-          <span className={`hidden h-10 shrink-0 items-center gap-1.5 rounded-full bg-gradient-to-r ${current.grad} px-4 text-xs font-bold uppercase tracking-wider text-white shadow sm:inline-flex`}><Icon name={current.icon} size={14} />{current.label}</span>
+      {subs.length > 1 && (
+        <nav aria-label={`${current.label} menu`} className="ws-scroll mb-4 flex items-center gap-2 overflow-x-auto rounded-2xl bg-black/20 px-3 py-2 ring-1 ring-white/10">
           {subs.map((s) => {
             const on = path === `/w/${slug}/${s.href}` || path.startsWith(`/w/${slug}/${s.href}/`)
             return (
