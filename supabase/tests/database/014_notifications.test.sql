@@ -14,15 +14,19 @@ insert into public.memberships (id, organisation_id, user_id, display_name) valu
   ('cc000000-0000-4000-8000-000000000008', 'bc000000-0000-4000-8000-000000000001', 'aaaaaaaa-0000-4000-8000-000000000008', 'Grace Singer'),
   ('cc000000-0000-4000-8000-000000000010', 'bc000000-0000-4000-8000-000000000001', 'aaaaaaaa-0000-4000-8000-000000000010', 'Ivan Singer'),
   ('cc000000-0000-4000-8000-000000000009', 'bc000000-0000-4000-8000-000000000002', 'aaaaaaaa-0000-4000-8000-000000000009', 'Heidi Other');
-insert into public.teams (id, organisation_id, name) values ('ec000000-0000-4000-8000-000000000001', 'bc000000-0000-4000-8000-000000000001', 'Team T'), ('ec000000-0000-4000-8000-000000000002', 'bc000000-0000-4000-8000-000000000001', 'Team U');
+insert into public.teams (id, organisation_id, name, category) values ('ec000000-0000-4000-8000-000000000001', 'bc000000-0000-4000-8000-000000000001', 'Team T', 'choir'), ('ec000000-0000-4000-8000-000000000002', 'bc000000-0000-4000-8000-000000000001', 'Team U', 'band');
 insert into public.team_memberships (organisation_id, team_id, membership_id) values
   ('bc000000-0000-4000-8000-000000000001', 'ec000000-0000-4000-8000-000000000001', 'cc000000-0000-4000-8000-000000000007'), ('bc000000-0000-4000-8000-000000000001', 'ec000000-0000-4000-8000-000000000001', 'cc000000-0000-4000-8000-000000000008'), ('bc000000-0000-4000-8000-000000000001', 'ec000000-0000-4000-8000-000000000001', 'cc000000-0000-4000-8000-000000000010');
+insert into public.teams (id, organisation_id, name, category) values ('ec000000-0000-4000-8000-000000000003', 'bc000000-0000-4000-8000-000000000001', 'Whole choir', 'choir');
+insert into public.team_memberships (organisation_id, team_id, membership_id) select 'bc000000-0000-4000-8000-000000000001', 'ec000000-0000-4000-8000-000000000003', id from public.memberships where organisation_id = 'bc000000-0000-4000-8000-000000000001' and status = 'active';
 insert into public.membership_role_assignments (organisation_id, membership_id, role_id)
   select m.organisation_id, m.id, r.id from public.memberships m join public.roles r on
     (r.system_key = 'owner' and m.display_name in ('Alice Owner', 'Heidi Other')) or (r.system_key = 'pastor' and m.display_name = 'Carol Pastor')
     or (r.system_key = 'worship_director' and m.display_name = 'Dan Director');
 insert into public.membership_role_assignments (organisation_id, membership_id, role_id, scope_type, team_id)
-  select m.organisation_id, m.id, r.id, 'team', 'ec000000-0000-4000-8000-000000000001' from public.memberships m join public.roles r on r.system_key = 'team_leader' where m.display_name = 'Felix TeamLeader';
+  select m.organisation_id, m.id, r.id, 'team', 'ec000000-0000-4000-8000-000000000003' from public.memberships m join public.roles r on r.system_key = 'choir_leader' where m.display_name = 'Dan Director';
+insert into public.membership_role_assignments (organisation_id, membership_id, role_id, scope_type, team_id)
+  select m.organisation_id, m.id, r.id, 'team', 'ec000000-0000-4000-8000-000000000001' from public.memberships m join public.roles r on r.system_key = 'choir_leader' where m.display_name in ('Felix TeamLeader', 'Dan Director');
 create temp table _s (k text, v uuid);
 grant all on _s to authenticated;
 create function pg_temp.as_user(n text) returns void language sql as $$ select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-4000-8000-0000000000' || n || '","role":"authenticated","aal":"aal1"}', true) $$;
@@ -42,7 +46,7 @@ delete from public.notifications where dedupe_key = 'seed-1';
 
 set local role authenticated;
 select pg_temp.as_user('04');
-insert into _s select 'org', rehearsal_id from public.create_rehearsal('bc000000-0000-4000-8000-000000000001', null, null, 'Choir night', now() + interval '4 days', now() + interval '4 days 2 hours', 'Main hall', null, null, 'organisation');
+insert into _s select 'org', rehearsal_id from public.create_rehearsal('bc000000-0000-4000-8000-000000000001', 'ec000000-0000-4000-8000-000000000003', null, 'Choir night', now() + interval '4 days', now() + interval '4 days 2 hours', 'Main hall', null, null, 'team');
 
 reset role;
 select is((select count(*) from public.notifications where rehearsal_id = (select v from _s where k = 'org') and kind = 'rehearsal_invited'), 6::bigint, 'NT-01 inviting 7 people notifies the 6 others');

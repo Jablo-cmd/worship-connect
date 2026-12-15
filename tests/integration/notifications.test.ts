@@ -1,8 +1,11 @@
 // NOTIF-API-*: in-app notifications through the real API with real JWTs. SQL-level rules: supabase/tests/database/014_notifications.test.sql.
-import { describe, it, expect, inject } from 'vitest'
-import { login, rows } from '../helpers/clients'
+import { describe, it, expect, inject, beforeAll, afterAll } from 'vitest'
+import { login, rows, bandDirectorFor } from '../helpers/clients'
 
 const w = inject('world')
+const planner = bandDirectorFor(w)
+beforeAll(() => planner.grant())
+afterAll(() => planner.revoke())
 const at = (h: number) => new Date(Date.now() + h * 3600000).toISOString()
 const must = <T>(r: { data: T; error: { message: string } | null }, what: string): T => { if (r.error) throw new Error(`${what}: ${r.error.message}`); return r.data }
 let rid = ''

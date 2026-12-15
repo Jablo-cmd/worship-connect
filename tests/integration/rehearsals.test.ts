@@ -1,9 +1,12 @@
 // REH-API-*: rehearsals through the real API with real JWTs: scheduling authority, invitations and RSVPs, attendance privacy, practice tasks.
 // SQL-level coverage (every rule, with deliberate-breakage checks) is in supabase/tests/database/008_rehearsals.test.sql.
-import { describe, it, expect, inject } from 'vitest'
-import { login, rows, denied } from '../helpers/clients'
+import { describe, it, expect, inject, beforeAll, afterAll } from 'vitest'
+import { login, rows, denied, bandDirectorFor } from '../helpers/clients'
 
 const w = inject('world')
+const planner = bandDirectorFor(w)
+beforeAll(() => planner.grant())
+afterAll(() => planner.revoke())
 const at = (hoursFromNow: number) => new Date(Date.now() + hoursFromNow * 3600000).toISOString()
 const must = <T>(r: { data: T; error: { message: string } | null }, what: string): T => { if (r.error) throw new Error(`${what}: ${r.error.message}`); return r.data }
 let future = '', past = '', songId = '', taskId = ''

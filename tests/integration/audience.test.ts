@@ -1,9 +1,12 @@
 // AUD-API-*: audience targeting, member profiles, director read models, team-change sync, through the real API with real JWTs.
 // SQL-level coverage: supabase/tests/database/015_audience_targeting.test.sql and 016_director_dashboard.test.sql.
-import { describe, it, expect, inject } from 'vitest'
-import { adminClient, login, rows, denied } from '../helpers/clients'
+import { describe, it, expect, inject, beforeAll, afterAll } from 'vitest'
+import { adminClient, login, rows, denied, bandDirectorFor } from '../helpers/clients'
 
 const w = inject('world')
+const planner = bandDirectorFor(w)
+beforeAll(() => planner.grant())
+afterAll(() => planner.revoke())
 const at = (h: number) => new Date(Date.now() + h * 3600000).toISOString()
 const must = <T>(r: { data: T; error: { message: string } | null }, what: string): T => { if (r.error) throw new Error(`${what}: ${r.error.message}`); return r.data }
 type Created = { rehearsal_id: string; invited: number }[]
@@ -39,16 +42,17 @@ describe('AUD-API: targeting and authority', () => {
     expect((await bad([{ kind: 'voice_part', voice_part: 'alto' }], w.ids.team1)).error).not.toBeNull()   // org-wide part needs org-level authority
     expect(rows(await carol.client.from('rehearsals').select('id').eq('title', 'Nope'))).toBe(0)           // atomic: nothing left behind
   })
-  it('an organisation owner reaches everyone once; other organisations and cross-org members are never invited', async () => {
-    const [alice, heidi, ivan] = [await login('alice'), await login('heidi'), await login('ivan')]
-    const prev = must(await alice.client.rpc('preview_audience', { p_org: w.orgA, p_team: null, p_audiences: [{ kind: 'organisation' }] }), 'preview') as { invited: number }[]
-    expect(prev[0].invited).toBeGreaterThan(3)
-    orgReh = (must(await alice.client.rpc('create_rehearsal_targeted', { p_org: w.orgA, p_team: null, p_service: null, p_title: `All ${w.runId}`, p_starts: at(96), p_ends: at(98), p_location: null, p_agenda: null, p_objectives: null, p_audiences: [{ kind: 'organisation' }, { kind: 'team', team_id: w.ids.team1 }] }), 'org') as Created)[0].rehearsal_id
-    const parts = must(await alice.client.from('rehearsal_participants').select('membership_id').eq('rehearsal_id', orgReh), 'parts') as { membership_id: string }[]
+  it('nobody plans organisation-wide any more; a leader can still add a named person; other organisations are never invited', async () => {
+    const [alice, carol, heidi, ivan] = [await login('alice'), await login('carol'), await login('heidi'), await login('ivan')]
+    expect((await alice.client.rpc('preview_audience', { p_org: w.orgA, p_team: null, p_audiences: [{ kind: 'organisation' }] })).error).not.toBeNull()   // not even the owner
+    expect((await alice.client.rpc('create_rehearsal_targeted', { p_org: w.orgA, p_team: w.ids.team1, p_service: null, p_title: 'Owner plan', p_starts: at(96), p_ends: at(98), p_location: null, p_agenda: null, p_objectives: null, p_audiences: [{ kind: 'team', team_id: w.ids.team1 }] })).error).not.toBeNull()
+    expect(rows(await alice.client.from('rehearsals').select('id').eq('title', 'Owner plan'))).toBe(0)
+    orgReh = (must(await carol.client.rpc('create_rehearsal_targeted', { p_org: w.orgA, p_team: w.ids.team1, p_service: null, p_title: `Plus Ivan ${w.runId}`, p_starts: at(96), p_ends: at(98), p_location: null, p_agenda: null, p_objectives: null, p_audiences: [{ kind: 'team', team_id: w.ids.team1 }, { kind: 'member', membership_id: w.mem.ivan.A }] }), 'plus') as Created)[0].rehearsal_id
+    const parts = must(await carol.client.from('rehearsal_participants').select('membership_id').eq('rehearsal_id', orgReh), 'parts') as { membership_id: string }[]
     expect(new Set(parts.map((p) => p.membership_id)).size).toBe(parts.length)                              // no duplicate invitations
     expect(rows(await ivan.client.from('rehearsals').select('id').eq('id', orgReh))).toBe(1)
     expect(rows(await heidi.client.from('rehearsals').select('id').eq('id', orgReh))).toBe(0)
-    const x = await alice.client.rpc('create_rehearsal_targeted', { p_org: w.orgA, p_team: null, p_service: null, p_title: 'Cross', p_starts: at(96), p_ends: at(98), p_location: null, p_agenda: null, p_objectives: null, p_audiences: [{ kind: 'member', membership_id: w.mem.ivan.B }] })
+    const x = await carol.client.rpc('create_rehearsal_targeted', { p_org: w.orgA, p_team: w.ids.team1, p_service: null, p_title: 'Cross', p_starts: at(96), p_ends: at(98), p_location: null, p_agenda: null, p_objectives: null, p_audiences: [{ kind: 'member', membership_id: w.mem.ivan.B }] })
     expect(x.error ? true : (must(x, 'x') as Created)[0].invited === 0).toBe(true)                          // a membership of another organisation reaches nobody
     expect(rows(await heidi.client.from('notifications').select('id').eq('organisation_id', w.orgA))).toBe(0)
   })
@@ -86,14 +90,13 @@ describe('AUD-API: replies, director views, sync', () => {
   })
   it('the leader sees who has not replied and can remind them; members get one reminder per day', async () => {
     const [carol, dan, alice0] = [await login('carol'), await login('dan'), await login('alice')]
-    expect(denied(await carol.client.rpc('rehearsal_non_responders', { p_rehearsal: orgReh }))).toBe(true)      // a team leader does not manage an organisation-wide rehearsal
-    const non = must(await alice0.client.rpc('rehearsal_non_responders', { p_rehearsal: orgReh }), 'non') as unknown[]
+    expect(denied(await alice0.client.rpc('rehearsal_non_responders', { p_rehearsal: orgReh }))).toBe(true)      // the owner does not plan or manage rehearsals; the band leader does
+    const non = must(await carol.client.rpc('rehearsal_non_responders', { p_rehearsal: orgReh }), 'non') as unknown[]
     expect(non.length).toBeGreaterThan(0)
     expect(must(await carol.client.rpc('rehearsal_non_responders', { p_rehearsal: teamReh }), 'team non') as unknown[]).toBeDefined()
     const before = rows(await dan.client.from('notifications').select('id').eq('rehearsal_id', teamReh).eq('kind', 'rehearsal_nudge'))
-    const alice = await login('alice')
-    must(await alice.client.rpc('nudge_rehearsal_participants', { p_rehearsal: orgReh, p_memberships: null }), 'nudge')
-    must(await alice.client.rpc('nudge_rehearsal_participants', { p_rehearsal: orgReh, p_memberships: null }), 'nudge again')
+    must(await carol.client.rpc('nudge_rehearsal_participants', { p_rehearsal: orgReh, p_memberships: null }), 'nudge')
+    must(await carol.client.rpc('nudge_rehearsal_participants', { p_rehearsal: orgReh, p_memberships: null }), 'nudge again')
     const got = rows(await (await login('ivan')).client.from('notifications').select('id').eq('rehearsal_id', orgReh).eq('kind', 'rehearsal_nudge'))
     expect(got).toBe(1)                                                                                      // duplicate reminders suppressed
     expect(rows(await dan.client.from('notifications').select('id').eq('rehearsal_id', teamReh).eq('kind', 'rehearsal_nudge'))).toBe(before)

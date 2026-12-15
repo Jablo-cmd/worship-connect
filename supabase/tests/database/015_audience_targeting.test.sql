@@ -14,7 +14,7 @@ insert into public.memberships (id, organisation_id, user_id, display_name) valu
   ('cc000000-0000-4000-8000-000000000008', 'bc000000-0000-4000-8000-000000000001', 'aaaaaaaa-0000-4000-8000-000000000008', 'Grace Singer'),
   ('cc000000-0000-4000-8000-000000000010', 'bc000000-0000-4000-8000-000000000001', 'aaaaaaaa-0000-4000-8000-000000000010', 'Ivan Singer'),
   ('cc000000-0000-4000-8000-000000000009', 'bc000000-0000-4000-8000-000000000002', 'aaaaaaaa-0000-4000-8000-000000000009', 'Heidi Other');
-insert into public.teams (id, organisation_id, name) values ('ec000000-0000-4000-8000-000000000001', 'bc000000-0000-4000-8000-000000000001', 'Team T'), ('ec000000-0000-4000-8000-000000000002', 'bc000000-0000-4000-8000-000000000001', 'Team U');
+insert into public.teams (id, organisation_id, name, category) values ('ec000000-0000-4000-8000-000000000001', 'bc000000-0000-4000-8000-000000000001', 'Team T', 'choir'), ('ec000000-0000-4000-8000-000000000002', 'bc000000-0000-4000-8000-000000000001', 'Team U', 'band');
 insert into public.team_memberships (organisation_id, team_id, membership_id) values
   ('bc000000-0000-4000-8000-000000000001', 'ec000000-0000-4000-8000-000000000001', 'cc000000-0000-4000-8000-000000000007'), ('bc000000-0000-4000-8000-000000000001', 'ec000000-0000-4000-8000-000000000001', 'cc000000-0000-4000-8000-000000000008'), ('bc000000-0000-4000-8000-000000000001', 'ec000000-0000-4000-8000-000000000001', 'cc000000-0000-4000-8000-000000000010');
 insert into public.membership_role_assignments (organisation_id, membership_id, role_id)
@@ -22,7 +22,9 @@ insert into public.membership_role_assignments (organisation_id, membership_id, 
     (r.system_key = 'owner' and m.display_name in ('Alice Owner', 'Heidi Other')) or (r.system_key = 'pastor' and m.display_name = 'Carol Pastor')
     or (r.system_key = 'worship_director' and m.display_name = 'Dan Director');
 insert into public.membership_role_assignments (organisation_id, membership_id, role_id, scope_type, team_id)
-  select m.organisation_id, m.id, r.id, 'team', 'ec000000-0000-4000-8000-000000000001' from public.memberships m join public.roles r on r.system_key = 'team_leader' where m.display_name = 'Felix TeamLeader';
+  select m.organisation_id, m.id, r.id, 'team', 'ec000000-0000-4000-8000-000000000002' from public.memberships m join public.roles r on r.system_key = 'choir_leader' where m.display_name = 'Dan Director';
+insert into public.membership_role_assignments (organisation_id, membership_id, role_id, scope_type, team_id)
+  select m.organisation_id, m.id, r.id, 'team', 'ec000000-0000-4000-8000-000000000001' from public.memberships m join public.roles r on r.system_key = 'choir_leader' where m.display_name in ('Felix TeamLeader', 'Dan Director');
 create temp table _s (k text, v uuid);
 grant all on _s to authenticated;
 create function pg_temp.as_user(n text) returns void language sql as $$ select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-4000-8000-0000000000' || n || '","role":"authenticated","aal":"aal1"}', true) $$;
@@ -65,11 +67,10 @@ select throws_ok($$ select public.set_member_profile('cc000000-0000-4000-8000-00
 select pg_temp.as_user('04');   -- Dan, worship director (organisation level)
 insert into _s select 'two', rehearsal_id from public.create_rehearsal_targeted('bc000000-0000-4000-8000-000000000001', null, null, 'Choir + Band', now() + interval '3 days', now() + interval '3 days 2 hours', 'Hall', null, null,
   '[{"kind":"team","team_id":"ec000000-0000-4000-8000-000000000001"},{"kind":"team","team_id":"ec000000-0000-4000-8000-000000000002"}]'::jsonb);
-insert into _s select 'orgteam', rehearsal_id from public.create_rehearsal_targeted('bc000000-0000-4000-8000-000000000001', null, null, 'Everyone', now() + interval '5 days', now() + interval '5 days 2 hours', null, null, null,
-  '[{"kind":"organisation"},{"kind":"team","team_id":"ec000000-0000-4000-8000-000000000001"}]'::jsonb);
-insert into _s select 'sop', rehearsal_id from public.create_rehearsal_targeted('bc000000-0000-4000-8000-000000000001', null, null, 'Sopranos', now() + interval '6 days', now() + interval '6 days 2 hours', null, null, null, '[{"kind":"voice_part","voice_part":"soprano"}]'::jsonb);
+
+insert into _s select 'sop', rehearsal_id from public.create_rehearsal_targeted('bc000000-0000-4000-8000-000000000001', null, null, 'Sopranos', now() + interval '6 days', now() + interval '6 days 2 hours', null, null, null, '[{"kind":"voice_part","voice_part":"soprano","team_id":"ec000000-0000-4000-8000-000000000001"}]'::jsonb);
 insert into _s select 'sopU', rehearsal_id from public.create_rehearsal_targeted('bc000000-0000-4000-8000-000000000001', null, null, 'Sopranos in U', now() + interval '6 days', now() + interval '6 days 2 hours', null, null, null, '[{"kind":"voice_part","voice_part":"soprano","team_id":"ec000000-0000-4000-8000-000000000002"}]'::jsonb);
-insert into _s select 'piano', rehearsal_id from public.create_rehearsal_targeted('bc000000-0000-4000-8000-000000000001', null, null, 'Pianists', now() + interval '6 days', now() + interval '6 days 2 hours', null, null, null, '[{"kind":"instrument","instrument":"PIANO"}]'::jsonb);
+insert into _s select 'piano', rehearsal_id from public.create_rehearsal_targeted('bc000000-0000-4000-8000-000000000001', null, null, 'Pianists', now() + interval '6 days', now() + interval '6 days 2 hours', null, null, null, '[{"kind":"instrument","instrument":"PIANO","team_id":"ec000000-0000-4000-8000-000000000001"}]'::jsonb);
 insert into _s select 'who', rehearsal_id from public.create_rehearsal_targeted('bc000000-0000-4000-8000-000000000001', 'ec000000-0000-4000-8000-000000000001', null, 'Named', now() + interval '6 days', now() + interval '6 days 2 hours', null, null, null, '[{"kind":"member","membership_id":"cc000000-0000-4000-8000-000000000006"}]'::jsonb);
 reset role;
 select is(pg_temp.cnt(pg_temp.sid('two')), 4::bigint, 'AT-10 two teams: the union (Felix, Grace, Ivan, Erin), counted once each');
@@ -78,19 +79,19 @@ select is((select count(*) from public.notifications where rehearsal_id = pg_tem
 select is((select team_id from public.rehearsals where id = pg_temp.sid('two')), 'ec000000-0000-4000-8000-000000000001'::uuid, 'AT-10d the owning team is the first one named');
 select is((select count(*) from public.rehearsal_audiences where rehearsal_id = pg_temp.sid('two')), 2::bigint, 'AT-17 the audience is stored (auditable)');
 select is((select count(*) from public.audit_events where action = 'rehearsal.audience_set' and resource_id = pg_temp.sid('two')), 1::bigint, 'AT-17b with an audit event');
-select is(pg_temp.cnt(pg_temp.sid('orgteam')), 7::bigint, 'AT-11 organisation + a team = every active member once');
-select is((select team_id from public.rehearsals where id = pg_temp.sid('orgteam')), null::uuid, 'AT-11b an organisation-wide rehearsal has no owning team');
-select is(pg_temp.cnt(pg_temp.sid('sop')), 1::bigint, 'AT-12 sopranos: only the soprano (Grace)');
+select is(pg_temp.cnt(pg_temp.sid('sop')), 1::bigint, 'AT-12 sopranos of Team T: only the soprano (Grace)');
 select is(pg_temp.cnt(pg_temp.sid('sopU')), 0::bigint, 'AT-13 sopranos inside Team U: Grace is not in U, so nobody');
 select is(pg_temp.cnt(pg_temp.sid('piano')), 1::bigint, 'AT-14 an instrument matches whatever the case');
 select is(pg_temp.cnt(pg_temp.sid('who')), 1::bigint, 'AT-16 a named person');
 set local role authenticated; select pg_temp.as_user('04');
-select throws_ok($$ select * from public.create_rehearsal_targeted('bc000000-0000-4000-8000-000000000001', null, null, 'Cross', now() + interval '3 days', now() + interval '3 days 2 hours', null, null, null, '[{"kind":"member","membership_id":"cc000000-0000-4000-8000-000000000009"}]'::jsonb) $$, '23503', null, 'AT-15 a person from another organisation cannot be named');
-select throws_ok($$ select * from public.create_rehearsal_targeted('bc000000-0000-4000-8000-000000000001', null, gen_random_uuid(), 'Atomic', now() + interval '3 days', now() + interval '3 days 2 hours', null, null, null, '[{"kind":"organisation"}]'::jsonb) $$, '23503', null, 'AT-22 a bad service reference fails the whole call');
+select throws_ok($$ select * from public.create_rehearsal_targeted('bc000000-0000-4000-8000-000000000001', 'ec000000-0000-4000-8000-000000000001', null, 'Cross', now() + interval '3 days', now() + interval '3 days 2 hours', null, null, null, '[{"kind":"member","membership_id":"cc000000-0000-4000-8000-000000000009"}]'::jsonb) $$, '23503', null, 'AT-15 a person from another organisation cannot be named');
+select throws_ok($$ select * from public.create_rehearsal_targeted('bc000000-0000-4000-8000-000000000001', null, gen_random_uuid(), 'Atomic', now() + interval '3 days', now() + interval '3 days 2 hours', null, null, null, '[{"kind":"team","team_id":"ec000000-0000-4000-8000-000000000001"}]'::jsonb) $$, '23503', null, 'AT-22 a bad service reference fails the whole call');
 select is((select count(*) from public.rehearsals where title in ('Cross', 'Atomic')), 0::bigint, 'AT-22b and leaves no half-made rehearsal behind');
-select throws_ok($$ select * from public.create_rehearsal_targeted('bc000000-0000-4000-8000-000000000001', null, null, 'x', now() + interval '3 days', now() + interval '3 days 2 hours', null, null, null, '[{"kind":"nonsense"}]'::jsonb) $$, '22023', null, 'AT-19 an unknown audience kind is refused');
+select throws_ok($$ select * from public.create_rehearsal_targeted('bc000000-0000-4000-8000-000000000001', 'ec000000-0000-4000-8000-000000000001', null, 'x', now() + interval '3 days', now() + interval '3 days 2 hours', null, null, null, '[{"kind":"nonsense"}]'::jsonb) $$, '22023', null, 'AT-19 an unknown audience kind is refused');
 select throws_ok($$ select * from public.create_rehearsal_targeted('bc000000-0000-4000-8000-000000000001', null, null, 'x', now() + interval '3 days', now() + interval '3 days 2 hours', null, null, null, '{"kind":"organisation"}'::jsonb) $$, '22023', null, 'AT-19b an audience that is not a list is refused');
-select throws_ok($$ select * from public.create_rehearsal_targeted('bc000000-0000-4000-8000-000000000001', null, null, 'x', now() + interval '3 days', now() + interval '3 days 2 hours', null, null, null, (select jsonb_agg(jsonb_build_object('kind','organisation')) from generate_series(1,51))) $$, '22023', null, 'AT-19c more than 50 audience rows is refused');
+select throws_ok($$ select * from public.create_rehearsal_targeted('bc000000-0000-4000-8000-000000000001', null, null, 'x', now() + interval '3 days', now() + interval '3 days 2 hours', null, null, null, (select jsonb_agg(jsonb_build_object('kind','team','team_id','ec000000-0000-4000-8000-000000000001')) from generate_series(1,51))) $$, '22023', null, 'AT-19c more than 50 audience rows is refused');
+
+select throws_ok($$ select * from public.create_rehearsal_targeted('bc000000-0000-4000-8000-000000000001', null, null, 'x', now() + interval '3 days', now() + interval '3 days 2 hours', null, null, null, '[{"kind":"organisation"},{"kind":"team","team_id":"ec000000-0000-4000-8000-000000000001"}]'::jsonb) $$, '42501', null, 'AT-11 nobody plans an organisation-wide rehearsal any more, not even a worship director who leads a team');
 
 -- ------------------------------------------------------------------ who may target whom
 select pg_temp.as_user('07');   -- Felix leads Team T only
@@ -147,7 +148,7 @@ update public.memberships set status = 'active' where id = 'cc000000-0000-4000-8
 select is(pg_temp.has(pg_temp.sid('syncU'), 'cc000000-0000-4000-8000-000000000008'), 1::bigint, 'AT-35b and returns when reinstated');
 -- profile changes
 set local role authenticated; select pg_temp.as_user('04');
-insert into _s select 'tenors', rehearsal_id from public.create_rehearsal_targeted('bc000000-0000-4000-8000-000000000001', null, null, 'Tenors', now() + interval '4 days', now() + interval '4 days 2 hours', null, null, null, '[{"kind":"voice_part","voice_part":"tenor"}]'::jsonb);
+insert into _s select 'tenors', rehearsal_id from public.create_rehearsal_targeted('bc000000-0000-4000-8000-000000000001', null, null, 'Tenors', now() + interval '4 days', now() + interval '4 days 2 hours', null, null, null, '[{"kind":"voice_part","voice_part":"tenor","team_id":"ec000000-0000-4000-8000-000000000002"}]'::jsonb);
 reset role;
 select is(pg_temp.has(pg_temp.sid('tenors'), 'cc000000-0000-4000-8000-000000000006'), 1::bigint, 'AT-36a Erin is a tenor, so she is on the tenors rehearsal');
 set local role authenticated; select pg_temp.as_user('06');
@@ -197,10 +198,10 @@ select throws_ok($$ select public.add_team_to_space(pg_temp.sid('space'), 'ec000
 
 -- ------------------------------------------------------------------ previewing who a choice would reach (nothing is saved or sent)
 select pg_temp.as_user('04');
-select is((select invited from public.preview_audience('bc000000-0000-4000-8000-000000000001', null, '[{"kind":"organisation"}]'::jsonb)), 7, 'AT-60 a director can see that "everyone" means 7 people before sending');
+select throws_ok($$ select * from public.preview_audience('bc000000-0000-4000-8000-000000000001', null, '[{"kind":"organisation"}]'::jsonb) $$, '42501', null, 'AT-60 "everyone" cannot be previewed: nobody plans an organisation-wide rehearsal');
 select is((select invited from public.preview_audience('bc000000-0000-4000-8000-000000000001', null, '[{"kind":"team","team_id":"ec000000-0000-4000-8000-000000000001"},{"kind":"team","team_id":"ec000000-0000-4000-8000-000000000002"}]'::jsonb)), 4, 'AT-60b and that two overlapping teams mean 4, not 5');
-select is((select sample from public.preview_audience('bc000000-0000-4000-8000-000000000001', null, '[{"kind":"voice_part","voice_part":"soprano"}]'::jsonb)), array['Grace Singer'], 'AT-60c with a few names');
-select is((select invited from public.preview_audience('bc000000-0000-4000-8000-000000000001', null, '[]'::jsonb)), 0, 'AT-60d and 0 when nobody is chosen');
+select is((select sample from public.preview_audience('bc000000-0000-4000-8000-000000000001', null, '[{"kind":"voice_part","voice_part":"soprano","team_id":"ec000000-0000-4000-8000-000000000001"}]'::jsonb)), array['Grace Singer'], 'AT-60c with a few names');
+select is((select invited from public.preview_audience('bc000000-0000-4000-8000-000000000001', 'ec000000-0000-4000-8000-000000000001', '[]'::jsonb)), 0, 'AT-60d and 0 when nobody is chosen');
 select pg_temp.as_user('07');
 select throws_ok($$ select * from public.preview_audience('bc000000-0000-4000-8000-000000000001', null, '[{"kind":"organisation"}]'::jsonb) $$, '42501', null, 'AT-61 a team leader cannot even preview an audience they could not send to');
 select pg_temp.as_user('06');

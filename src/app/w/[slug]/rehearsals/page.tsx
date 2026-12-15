@@ -61,7 +61,7 @@ export default async function RehearsalsPage({ params }: { params: Promise<{ slu
   return (
     <div className="space-y-4">
       <PageHero tone="rose" icon="mic" title="Rehearsals" art={<SingerArt className="w-full drop-shadow-2xl" />}
-        text={manageOrg ? 'Plan practice times, choose who is invited, and see who has replied.' : 'Your practice times. Open one to say if you are coming.'}>
+        text={manageOrg ? 'Plan practice times, choose who is invited, and see who has replied.' : 'Your practice times. Open one to say if you are coming. Rehearsals are planned by your choir leader or band director.'}>
         <HeroChip icon="calendar">{upcoming.filter((r) => r.status === 'scheduled').length} coming up</HeroChip>
         {[...mine.values()].filter((m) => m.status === 'scheduled' && (m.response_status === 'pending' || m.needs_reconfirmation)).length > 0 && <HeroChip icon="alert">{[...mine.values()].filter((m) => m.status === 'scheduled' && (m.response_status === 'pending' || m.needs_reconfirmation)).length} waiting for your reply</HeroChip>}
       </PageHero>

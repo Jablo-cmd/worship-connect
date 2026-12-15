@@ -53,3 +53,22 @@ export async function createChurch(owner: string, name: string, slug: string, tz
   const o = await login(owner)
   return admin.rpc('create_organisation_for', { p_owner: o.uid, p_name: name, p_slug: slug, p_timezone: tz, p_country_code: country })
 }
+
+/** Rehearsal planning belongs to the Choir Leader / Band Director roles only (M-070). The shared world has no such person, so the three rehearsal
+ *  suites give carol (team leader of the band) the Band Director role for the length of the file and take it away again afterwards. Files run one
+ *  at a time (vitest.config.ts), so nothing else sees the extra role. */
+export function bandDirectorFor(w: { orgA: string; mem: Record<string, { A?: string }>; ids: { team1: string } }, who = 'carol') {
+  let id: string | null = null
+  return {
+    async grant() {
+      const admin = adminClient(); if (!admin) throw new Error('service role key required')
+      const role = (await admin.from('roles').select('id').eq('system_key', 'band_director').single()).data as { id: string }
+      const r = await admin.from('membership_role_assignments').insert({ organisation_id: w.orgA, membership_id: w.mem[who].A, role_id: role.id, scope_type: 'team', team_id: w.ids.team1 }).select('id').single()
+      if (r.error) throw new Error('grant band director: ' + r.error.message)
+      id = (r.data as { id: string }).id
+    },
+    async revoke() {
+      const admin = adminClient(); if (id && admin) await admin.from('membership_role_assignments').update({ revoked_at: new Date().toISOString() }).eq('id', id)
+    },
+  }
+}

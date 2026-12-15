@@ -19,9 +19,9 @@ insert into public.memberships (id, organisation_id, user_id, display_name) valu
   ('c8000000-0000-4000-8000-000000000008', 'b8000000-0000-4000-8000-000000000001', 'aaaaaaaa-0000-4000-8000-000000000008', 'Grace Singer'),
   ('c8000000-0000-4000-8000-000000000010', 'b8000000-0000-4000-8000-000000000001', 'aaaaaaaa-0000-4000-8000-000000000010', 'Ivan Singer'),
   ('c8000000-0000-4000-8000-000000000009', 'b8000000-0000-4000-8000-000000000002', 'aaaaaaaa-0000-4000-8000-000000000009', 'Heidi Other');
-insert into public.teams (id, organisation_id, name) values
-  ('e8000000-0000-4000-8000-000000000001', 'b8000000-0000-4000-8000-000000000001', 'Team T'),
-  ('e8000000-0000-4000-8000-000000000002', 'b8000000-0000-4000-8000-000000000001', 'Team U');
+insert into public.teams (id, organisation_id, name, category) values
+  ('e8000000-0000-4000-8000-000000000001', 'b8000000-0000-4000-8000-000000000001', 'Team T', 'choir'),
+  ('e8000000-0000-4000-8000-000000000002', 'b8000000-0000-4000-8000-000000000001', 'Team U', 'band');
 insert into public.team_memberships (organisation_id, team_id, membership_id) values
   ('b8000000-0000-4000-8000-000000000001', 'e8000000-0000-4000-8000-000000000001', 'c8000000-0000-4000-8000-000000000007'),
   ('b8000000-0000-4000-8000-000000000001', 'e8000000-0000-4000-8000-000000000001', 'c8000000-0000-4000-8000-000000000008'),
@@ -31,7 +31,7 @@ insert into public.membership_role_assignments (organisation_id, membership_id, 
     (r.system_key = 'owner' and m.display_name in ('Alice Owner', 'Heidi Other')) or (r.system_key = 'pastor' and m.display_name = 'Carol Pastor')
     or (r.system_key = 'worship_director' and m.display_name = 'Dan Director');
 insert into public.membership_role_assignments (organisation_id, membership_id, role_id, scope_type, team_id)
-  select m.organisation_id, m.id, r.id, 'team', 'e8000000-0000-4000-8000-000000000001' from public.memberships m join public.roles r on r.system_key = 'team_leader' where m.display_name = 'Felix TeamLeader';
+  select m.organisation_id, m.id, r.id, 'team', 'e8000000-0000-4000-8000-000000000001' from public.memberships m join public.roles r on r.system_key = 'choir_leader' where m.display_name = 'Felix TeamLeader';
 insert into public.songs (id, organisation_id, title, default_key) values
   ('58000000-0000-4000-8000-000000000001', 'b8000000-0000-4000-8000-000000000001', 'Amazing Grace', 'G'),
   ('58000000-0000-4000-8000-000000000002', 'b8000000-0000-4000-8000-000000000001', 'Great Are You Lord', 'D');
@@ -59,7 +59,8 @@ select throws_ok($$ update public.rehearsals set status = 'completed' where titl
 select is((select string_agg(title, ',' order by title) from public.rehearsals), 'Past Thursday,Returning row,Thursday practice', 'RH-06 a team leader sees only their own team''s rehearsals');
 select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-4000-8000-000000000004","role":"authenticated","aal":"aal1"}', true);   -- Dan, worship director (organisation scope)
 select is((select count(*) from public.rehearsals), 4::bigint, 'RH-07 a worship director sees every rehearsal');
-select lives_ok($$ insert into public.rehearsals (organisation_id, title, starts_at, ends_at) values ('b8000000-0000-4000-8000-000000000001', 'Church-wide', now() + interval '9 days', now() + interval '9 days 2 hours') $$, 'RH-08 and can schedule a church-wide one');
+select throws_ok($$ insert into public.rehearsals (organisation_id, title, starts_at, ends_at) values ('b8000000-0000-4000-8000-000000000001', 'Group-wide', now() + interval '9 days', now() + interval '9 days 2 hours') $$, '42501', null, 'RH-08 but cannot plan one (only a choir leader or band director plans rehearsals)');
+select throws_ok($$ insert into public.rehearsals (organisation_id, team_id, title, starts_at, ends_at) values ('b8000000-0000-4000-8000-000000000001', 'e8000000-0000-4000-8000-000000000001', 'Director plan', now() + interval '9 days', now() + interval '9 days 2 hours') $$, '42501', null, 'RH-08b not even for the choir team');
 
 -- ------------------------------------------------------------------ people
 select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-4000-8000-000000000008","role":"authenticated","aal":"aal1"}', true);   -- Grace
@@ -111,7 +112,7 @@ set local role authenticated;
 select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-4000-8000-000000000007","role":"authenticated","aal":"aal1"}', true);   -- Felix cannot read the service's working copy
 select throws_ok($$ select public.copy_service_songs_to_rehearsal((select v from _s where k = 'r2')) $$, '42501', null, 'RH-41 a team leader cannot copy from a service whose working copy they cannot read');
 select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-4000-8000-000000000004","role":"authenticated","aal":"aal1"}', true);   -- Dan can
-select is((select public.copy_service_songs_to_rehearsal((select v from _s where k = 'r2'))), 0, 'RH-42 songs already in the plan are not copied twice (0 new)');
+select throws_ok($$ select public.copy_service_songs_to_rehearsal((select v from _s where k = 'r2')) $$, '42501', null, 'RH-42 a worship director can no longer change a rehearsal plan (planning is for the choir leader or band director)');
 
 -- ------------------------------------------------------------------ attendance (the past rehearsal)
 select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-4000-8000-000000000007","role":"authenticated","aal":"aal1"}', true);   -- Felix

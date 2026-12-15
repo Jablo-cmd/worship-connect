@@ -14,15 +14,19 @@ insert into public.memberships (id, organisation_id, user_id, display_name) valu
   ('cc000000-0000-4000-8000-000000000008', 'bc000000-0000-4000-8000-000000000001', 'aaaaaaaa-0000-4000-8000-000000000008', 'Grace Singer'),
   ('cc000000-0000-4000-8000-000000000010', 'bc000000-0000-4000-8000-000000000001', 'aaaaaaaa-0000-4000-8000-000000000010', 'Ivan Singer'),
   ('cc000000-0000-4000-8000-000000000009', 'bc000000-0000-4000-8000-000000000002', 'aaaaaaaa-0000-4000-8000-000000000009', 'Heidi Other');
-insert into public.teams (id, organisation_id, name) values ('ec000000-0000-4000-8000-000000000001', 'bc000000-0000-4000-8000-000000000001', 'Team T'), ('ec000000-0000-4000-8000-000000000002', 'bc000000-0000-4000-8000-000000000001', 'Team U');
+insert into public.teams (id, organisation_id, name, category) values ('ec000000-0000-4000-8000-000000000001', 'bc000000-0000-4000-8000-000000000001', 'Team T', 'choir'), ('ec000000-0000-4000-8000-000000000002', 'bc000000-0000-4000-8000-000000000001', 'Team U', 'band');
 insert into public.team_memberships (organisation_id, team_id, membership_id) values
   ('bc000000-0000-4000-8000-000000000001', 'ec000000-0000-4000-8000-000000000001', 'cc000000-0000-4000-8000-000000000007'), ('bc000000-0000-4000-8000-000000000001', 'ec000000-0000-4000-8000-000000000001', 'cc000000-0000-4000-8000-000000000008'), ('bc000000-0000-4000-8000-000000000001', 'ec000000-0000-4000-8000-000000000001', 'cc000000-0000-4000-8000-000000000010');
+insert into public.teams (id, organisation_id, name, category) values ('ec000000-0000-4000-8000-000000000003', 'bc000000-0000-4000-8000-000000000001', 'Whole choir', 'choir');
+insert into public.team_memberships (organisation_id, team_id, membership_id) select 'bc000000-0000-4000-8000-000000000001', 'ec000000-0000-4000-8000-000000000003', id from public.memberships where organisation_id = 'bc000000-0000-4000-8000-000000000001' and status = 'active';
 insert into public.membership_role_assignments (organisation_id, membership_id, role_id)
   select m.organisation_id, m.id, r.id from public.memberships m join public.roles r on
     (r.system_key = 'owner' and m.display_name in ('Alice Owner', 'Heidi Other')) or (r.system_key = 'pastor' and m.display_name = 'Carol Pastor')
     or (r.system_key = 'worship_director' and m.display_name = 'Dan Director');
 insert into public.membership_role_assignments (organisation_id, membership_id, role_id, scope_type, team_id)
-  select m.organisation_id, m.id, r.id, 'team', 'ec000000-0000-4000-8000-000000000001' from public.memberships m join public.roles r on r.system_key = 'team_leader' where m.display_name = 'Felix TeamLeader';
+  select m.organisation_id, m.id, r.id, 'team', 'ec000000-0000-4000-8000-000000000003' from public.memberships m join public.roles r on r.system_key = 'choir_leader' where m.display_name = 'Dan Director';
+insert into public.membership_role_assignments (organisation_id, membership_id, role_id, scope_type, team_id)
+  select m.organisation_id, m.id, r.id, 'team', 'ec000000-0000-4000-8000-000000000001' from public.memberships m join public.roles r on r.system_key = 'choir_leader' where m.display_name in ('Felix TeamLeader', 'Dan Director');
 create temp table _s (k text, v uuid);
 grant all on _s to authenticated;
 create function pg_temp.as_user(n text) returns void language sql as $$ select set_config('request.jwt.claims', '{"sub":"aaaaaaaa-0000-4000-8000-0000000000' || n || '","role":"authenticated","aal":"aal1"}', true) $$;
@@ -43,8 +47,8 @@ create function pg_temp.ov(k text, col text) returns text language plpgsql as $$
 grant execute on function pg_temp.ov(text, text) to authenticated;
 
 set local role authenticated; select pg_temp.as_user('04');
-insert into _s select 'main', rehearsal_id from public.create_rehearsal_targeted('bc000000-0000-4000-8000-000000000001', null, null, 'Main rehearsal', now() + interval '2 days', now() + interval '2 days 2 hours', 'Hall', null, null, '[{"kind":"organisation"}]'::jsonb);
-insert into _s select 'soon', rehearsal_id from public.create_rehearsal_targeted('bc000000-0000-4000-8000-000000000001', null, null, 'Tonight', now() + interval '5 hours', now() + interval '7 hours', 'Hall', null, null, '[{"kind":"organisation"}]'::jsonb);
+insert into _s select 'main', rehearsal_id from public.create_rehearsal_targeted('bc000000-0000-4000-8000-000000000001', 'ec000000-0000-4000-8000-000000000003', null, 'Main rehearsal', now() + interval '2 days', now() + interval '2 days 2 hours', 'Hall', null, null, '[{"kind":"team","team_id":"ec000000-0000-4000-8000-000000000003"}]'::jsonb);
+insert into _s select 'soon', rehearsal_id from public.create_rehearsal_targeted('bc000000-0000-4000-8000-000000000001', 'ec000000-0000-4000-8000-000000000003', null, 'Tonight', now() + interval '5 hours', now() + interval '7 hours', 'Hall', null, null, '[{"kind":"team","team_id":"ec000000-0000-4000-8000-000000000003"}]'::jsonb);
 select pg_temp.as_user('07');
 insert into _s select 'tonly', rehearsal_id from public.create_rehearsal_targeted('bc000000-0000-4000-8000-000000000001', null, null, 'Team T session', now() + interval '3 days', now() + interval '3 days 2 hours', null, null, null, '[{"kind":"team","team_id":"ec000000-0000-4000-8000-000000000001"}]'::jsonb);
 select pg_temp.as_user('08'); select public.respond_rehearsal(pg_temp.pid(pg_temp.sid('main'), 'cc000000-0000-4000-8000-000000000008'), 'accepted');
@@ -125,9 +129,9 @@ select is((select count(*) from public.notifications where kind = 'rehearsal_rem
 
 -- ------------------------------------------------------------------ attendance: history, alerts, corrections, privacy
 insert into public.rehearsals (id, organisation_id, team_id, title, starts_at, ends_at, timezone) values
-  ('d1000000-0000-4000-8000-000000000001', 'bc000000-0000-4000-8000-000000000001', null, 'Past 1', now() - interval '9 days', now() - interval '9 days' + interval '2 hours', 'UTC'),
-  ('d1000000-0000-4000-8000-000000000002', 'bc000000-0000-4000-8000-000000000001', null, 'Past 2', now() - interval '6 days', now() - interval '6 days' + interval '2 hours', 'UTC'),
-  ('d1000000-0000-4000-8000-000000000003', 'bc000000-0000-4000-8000-000000000001', null, 'Past 3', now() - interval '3 days', now() - interval '3 days' + interval '2 hours', 'UTC');
+  ('d1000000-0000-4000-8000-000000000001', 'bc000000-0000-4000-8000-000000000001', 'ec000000-0000-4000-8000-000000000003', 'Past 1', now() - interval '9 days', now() - interval '9 days' + interval '2 hours', 'UTC'),
+  ('d1000000-0000-4000-8000-000000000002', 'bc000000-0000-4000-8000-000000000001', 'ec000000-0000-4000-8000-000000000003', 'Past 2', now() - interval '6 days', now() - interval '6 days' + interval '2 hours', 'UTC'),
+  ('d1000000-0000-4000-8000-000000000003', 'bc000000-0000-4000-8000-000000000001', 'ec000000-0000-4000-8000-000000000003', 'Past 3', now() - interval '3 days', now() - interval '3 days' + interval '2 hours', 'UTC');
 insert into public.rehearsal_participants (organisation_id, rehearsal_id, membership_id) select 'bc000000-0000-4000-8000-000000000001', r.id, 'cc000000-0000-4000-8000-000000000008' from public.rehearsals r where r.title like 'Past %';
 select is((select count(*) from public.notifications n join public.rehearsals r on r.id = n.rehearsal_id where r.title like 'Past %'), 3::bigint, 'DD-17 (setup) the past rehearsals are real');
 set local role authenticated; select pg_temp.as_user('04');
@@ -152,7 +156,7 @@ select is((select count(*) from public.attendance_records), 0::bigint, 'DD-14e a
 
 -- ------------------------------------------------------------------ team overview
 select pg_temp.as_user('04');
-select is((select string_agg(team_name || ':' || active_members, ',' order by team_name) from public.team_participation_overview('bc000000-0000-4000-8000-000000000001')), 'Team T:3,Team U:0', 'DD-12 the director sees every team with its size');
+select is((select string_agg(team_name || ':' || active_members, ',' order by team_name) from public.team_participation_overview('bc000000-0000-4000-8000-000000000001')), 'Team T:3,Team U:0,Whole choir:7', 'DD-12 the director sees every team with its size');
 select pg_temp.as_user('07');
 select is((select string_agg(team_name, ',') from public.team_participation_overview('bc000000-0000-4000-8000-000000000001')), 'Team T', 'DD-12b a team leader sees only their team');
 select pg_temp.as_user('06');
