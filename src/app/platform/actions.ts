@@ -18,9 +18,9 @@ export async function addChurch(_prev: AddState | undefined, form: FormData): Pr
   const name = String(form.get('name') ?? '').trim()
   const email = String(form.get('email') ?? '').trim().toLowerCase()
   const tz = String(form.get('timezone') ?? 'UTC')
-  if (!name) return { error: 'Type the church’s name.' }
-  if (!/^\S+@\S+\.\S+$/.test(email)) return { error: 'Type the owner’s email address, for example pastor@church.org.' }
-  const base = slugify(name).padEnd(3, 'x') || 'church'
+  if (!name) return { error: 'Type the group’s name.' }
+  if (!/^\S+@\S+\.\S+$/.test(email)) return { error: 'Type the owner’s email address, for example leader@example.org.' }
+  const base = slugify(name).padEnd(3, 'x') || 'group'
   const supabase = await createClient()
   for (let attempt = 0; attempt < 4; attempt++) {
     const slug = attempt === 0 ? base : `${base.slice(0, 35)}-${Math.random().toString(36).slice(2, 6)}`
@@ -30,10 +30,10 @@ export async function addChurch(_prev: AddState | undefined, form: FormData): Pr
       revalidatePath('/platform')
       return { link: await claimLink(r.token), church: name, email, expires: r.expires_at }
     }
-    if (error.code === '42501') return { error: 'Only platform administrators can add a church.' }
-    if (error.code !== '23505') return { error: 'The church could not be added. Check the details and try again.' }
+    if (error.code === '42501') return { error: 'Only platform administrators can add a group.' }
+    if (error.code !== '23505') return { error: 'The group could not be added. Check the details and try again.' }
   }
-  return { error: 'A church with a very similar name already exists. Add a word to the name and try again.' }
+  return { error: 'A group with a very similar name already exists. Add a word to the name and try again.' }
 }
 
 export async function newOwnerLink(_prev: AddState | undefined, form: FormData): Promise<AddState> {
@@ -43,7 +43,7 @@ export async function newOwnerLink(_prev: AddState | undefined, form: FormData):
   if (!/^\S+@\S+\.\S+$/.test(email)) return { error: 'Type the owner’s email address.' }
   const supabase = await createClient()
   const { data, error } = await supabase.rpc('platform_reissue_claim', { p_org: org, p_owner_email: email })
-  if (error) return { error: error.message.includes('already_has_owner') ? 'This church already has an owner.' : 'Could not make a new link.' }
+  if (error) return { error: error.message.includes('already_has_owner') ? 'This group already has an owner.' : 'Could not make a new link.' }
   const r = (data as { token: string; expires_at: string }[])[0]
   revalidatePath('/platform')
   return { link: await claimLink(r.token), church, email, expires: r.expires_at }
