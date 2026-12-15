@@ -12,7 +12,7 @@ const DOES = [['sing', 'I sing'], ['play', 'I play an instrument'], ['tech', 'I 
 function LoginForm() {
   const router = useRouter()
   const params = useSearchParams()
-  const [mode, setMode] = useState<'signin' | 'signup'>('signin')
+  const [mode, setMode] = useState<'signin' | 'signup' | 'reset'>('signin')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [msg, setMsg] = useState<string | null>(null)
@@ -31,6 +31,12 @@ function LoginForm() {
   async function submit(e: React.FormEvent) {
     e.preventDefault(); setBusy(true); setMsg(null)
     const supabase = createClient()
+    if (mode === 'reset') {
+      // The same answer whether or not the address has an account, so nobody can use this box to find out who is registered.
+      await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${location.origin}/reset-password` })
+      setMsg('If that address has an account, we have sent a link to it. Open the e-mail on this same device and press the link to choose a new password.')
+      setBusy(false); return
+    }
     if (mode === 'signin') {
       const { error } = await supabase.auth.signInWithPassword({ email, password })
       if (error) setMsg('That email and password do not match. Please try again.')
@@ -63,7 +69,8 @@ function LoginForm() {
 
   return (
     <form onSubmit={submit} className="w-full max-w-sm space-y-4 rounded-2xl bg-white p-8 shadow">
-      <h1 className="text-2xl font-bold">{mode === 'signin' ? 'Sign in' : 'Create your account'}</h1>
+      <h1 className="text-2xl font-bold">{mode === 'signin' ? 'Sign in' : mode === 'reset' ? 'Reset your password' : 'Create your account'}</h1>
+      {mode === 'reset' && <p className="text-sm text-slate-600">Type the e-mail address you signed up with. We will send you a link to choose a new password.</p>}
       {mode === 'signup' && <p className="text-sm text-slate-600">Make an account first. Then your group sends you an invitation link to join them.</p>}
       {mode === 'signup' && (
         <div className="space-y-3 rounded-xl bg-slate-50 p-3" data-testid="signup-questions">
@@ -92,14 +99,18 @@ function LoginForm() {
       <label className="block text-sm">Email
         <input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email"
           className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5" /></label>
-      <label className="block text-sm">Password{mode === 'signup' && ' (at least 8 characters)'}
+      {mode !== 'reset' && (
+        <label className="block text-sm">Password{mode === 'signup' && ' (at least 8 characters)'}
         <input type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)}
           autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5" /></label>
+      )}
       {msg && <p role="status" className="text-sm text-slate-600">{msg}</p>}
       <button disabled={busy} className="w-full rounded-lg bg-indigo-600 py-2.5 font-medium text-white disabled:opacity-60">
-        {mode === 'signin' ? 'Sign in' : 'Create my account'}</button>
-      <button type="button" onClick={() => setMode(mode === 'signin' ? 'signup' : 'signin')} className="w-full text-sm text-indigo-700">
-        {mode === 'signin' ? 'I do not have an account yet' : 'I already have an account'}</button>
+        {mode === 'signin' ? 'Sign in' : mode === 'reset' ? 'Send me a reset link' : 'Create my account'}</button>
+      {mode === 'signin' && <button type="button" onClick={() => { setMode('reset'); setMsg(null) }} data-testid="forgot-password" className="w-full text-sm text-indigo-700">Forgot your password?</button>}
+      {mode === 'reset' && <button type="button" onClick={() => { setMode('signin'); setMsg(null) }} className="w-full text-sm text-indigo-700">Back to sign in</button>}
+      {mode !== 'reset' && <button type="button" onClick={() => setMode(mode === 'signin' ? 'signup' : 'signin')} className="w-full text-sm text-indigo-700">
+        {mode === 'signin' ? 'I do not have an account yet' : 'I already have an account'}</button>}
     </form>
   )
 }

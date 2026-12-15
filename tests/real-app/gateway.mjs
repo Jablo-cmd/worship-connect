@@ -29,7 +29,7 @@ const session = (u) => {
   const now = Math.floor(Date.now() / 1000), claims = { sub: u.id, email: u.email, role: 'authenticated', aud: 'authenticated', aal: 'aal1', iat: now, exp: now + 7 * 86400, session_id: randomUUID() }
   return { access_token: sign(claims), refresh_token: randomBytes(8).toString('hex'), token_type: 'bearer', expires_in: 7 * 86400, expires_at: claims.exp, user: user({ sub: u.id, email: u.email }) }
 }
-const refreshTokens = new Map(); const signed = new Map()
+const recoverRequests = []; const refreshTokens = new Map(); const signed = new Map()
 
 const cors = (req, res) => {
   res.setHeader('access-control-allow-origin', req.headers.origin ?? '*'); res.setHeader('access-control-allow-headers', req.headers['access-control-request-headers'] ?? '*')
@@ -81,6 +81,15 @@ createServer(async (req, res) => {
       const id = await psql(`insert into auth.users (email, encrypted_password, raw_user_meta_data) values (lower(:'e'), extensions.crypt(:'p', extensions.gen_salt('bf')), :'m'::jsonb) returning id`, { e: b.email ?? '', p: b.password ?? '', m: JSON.stringify(b.data ?? {}) })
       const s = session({ id, email: String(b.email).toLowerCase() }); refreshTokens.set(s.refresh_token, { id, email: String(b.email).toLowerCase() }); return json(res, 200, s)
     }
+    if (p === '/auth/v1/recover') { recoverRequests.push(JSON.parse((await body(req)).toString() || '{}').email); return json(res, 200, {}) }   // stand-in: records the request, sends nothing
+    if (p === '/auth/v1/user' && req.method === 'PUT') {
+      const c = bearer(req); if (!c?.sub) return json(res, 401, { code: 401, msg: 'invalid JWT', error_code: 'bad_jwt' })
+      const b = JSON.parse((await body(req)).toString() || '{}')
+      if (b.password) { if (String(b.password).length < 8) return json(res, 422, { code: 422, error_code: 'weak_password', msg: 'Password should be at least 8 characters.' })
+        await psql(`update auth.users set encrypted_password = extensions.crypt(:'p', extensions.gen_salt('bf')) where id = :'i'`, { p: b.password, i: c.sub }) }
+      return json(res, 200, user(c))
+    }
+    if (p === '/auth/v1/_recoveries') return json(res, 200, recoverRequests)
     if (p === '/auth/v1/user') { const c = bearer(req); return c?.sub ? json(res, 200, user(c)) : json(res, 401, { code: 401, msg: 'invalid JWT', error_code: 'bad_jwt' }) }
     if (p === '/auth/v1/logout') { res.statusCode = 204; return res.end() }
 
