@@ -1,4 +1,5 @@
 import { getWorkspace } from '@/lib/workspace'
+import { PageHero, HeroLink, HeroChip } from '@/components/page-hero'
 import { Inbox } from './inbox'
 import type { NotificationRow } from '@/lib/notifications'
 
@@ -10,7 +11,7 @@ export default async function NotificationsPage({ params }: { params: Promise<{ 
     .eq('organisation_id', ws.organisation_id).order('created_at', { ascending: false }).limit(100)
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-semibold">Notifications</h1>
+      <PageHero compact tone="sky" icon="bell" title="Notifications" text="New rehearsals, changes and cancellations, all in one place." />
       <Inbox slug={slug} rows={(data ?? []) as NotificationRow[]} />
     </div>
   )

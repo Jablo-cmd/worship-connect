@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { PageHero, HeroLink, HeroChip } from '@/components/page-hero'
 import { getWorkspace } from '@/lib/workspace'
 import { fmtWhen } from '@/lib/tz'
 import { fmtDur, type Perf, type PerfItem } from '@/lib/tracks'
@@ -26,13 +27,9 @@ export default async function PerformancePage({ params }: { params: Promise<{ sl
   const canManage = manage.data === true
   return (
     <section className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h1 className="text-xl font-semibold">Performance</h1>
-          <p className="text-sm text-slate-600">Queue up your backing tracks, click and loops for an event, then play them live from any device.</p>
-        </div>
-        <Link href={`/w/${slug}/performance/tracks`} className="rounded border border-slate-300 bg-white px-3 py-2 text-sm font-medium hover:bg-slate-50">Track library</Link>
-      </div>
+      <PageHero compact tone="violet" icon="stage" title="Performance" text="Queue up your backing tracks, click and loops for an event, then play them live from any device.">
+        <HeroLink href={`/w/${slug}/performance/tracks`} icon="music">Track library</HeroLink>
+      </PageHero>
       {canManage && <NewPerformanceForm org={org} slug={slug} services={((svc.data ?? []) as { id: string; title: string; starts_at: string }[]).map((s) => ({ id: s.id, name: s.title }))} />}
       {list.length === 0 ? (
         <p className="rounded-xl bg-white p-4 text-sm text-slate-600 shadow">{canManage ? 'No performances yet. Upload your tracks to the library, then create a performance and add them in order.' : 'No performances yet. Your music director or band director sets these up.'}</p>

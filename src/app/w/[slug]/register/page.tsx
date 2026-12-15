@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { PageHero, HeroLink, HeroChip } from '@/components/page-hero'
 import { getWorkspace } from '@/lib/workspace'
 import { fmtWhen } from '@/lib/tz'
 import { BAND, PERIODS, SCORING_RULE, type OverviewRow, type ScoreRow } from '@/lib/attendance'
@@ -53,10 +54,7 @@ export default async function RegisterPage({ params, searchParams }: { params: P
 
   return (
     <section className="space-y-4">
-      <div>
-        <h1 className="text-xl font-semibold">Register and attendance</h1>
-        <p className="text-sm text-slate-600">Mark who came to rehearsal, and see who attends consistently.</p>
-      </div>
+      <PageHero compact tone="rose" icon="clipboard" title="Register and attendance" text="Mark who came to rehearsal, and see who attends consistently." />
 
       <div className="flex flex-wrap gap-1 text-sm" role="group" aria-label="Period">
         {PERIODS.map((p) => <Link key={p} href={q({ days: String(p), r: '' })} className={`rounded px-3 py-1 ${p === days ? 'bg-indigo-600 text-white' : 'bg-white shadow hover:bg-slate-50'}`}>{p === 365 ? 'Year' : `${p} days`}</Link>)}

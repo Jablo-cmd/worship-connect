@@ -1,7 +1,7 @@
 import Link from 'next/link'
-import { PageHero, HeroChip, IconTile } from '@/components/page-hero'
+import { PageHero, HeroChip, IconTile, TINTS } from '@/components/page-hero'
 import { WelcomeArt } from '@/components/art'
-import { SPACE_LABEL, getMyMembership, getMyOracle, getWorkspace } from '@/lib/workspace'
+import { SPACE_LABEL, getMyMembership, getMyOracle, getWorkspace, isLeader } from '@/lib/workspace'
 import { loadScopes } from '@/lib/scopes'
 import { holdsOrgPerm } from '@/lib/can'
 import { AnnouncementForm } from './spaces/forms'
@@ -92,23 +92,45 @@ export default async function WorkspaceHome({ params }: { params: Promise<{ slug
     susp > 0 && { href: `/w/${slug}/members`, text: `${susp} suspended ${susp === 1 ? 'member' : 'members'}` },
   ].filter(Boolean) as { href: string; text: string }[]
 
+  const leader = me ? await isLeader(supabase, org, me.id) : false
+  type Tile = { href: string; icon: string; label: string; hint: string; tint: number }
+  const launcher: Tile[] = [
+    { href: 'rehearsals', icon: 'mic', label: 'Rehearsals', hint: 'Practice times and replies', tint: 0 },
+    { href: 'songs', icon: 'note', label: 'Songs', hint: 'Words, keys and parts', tint: 1 },
+    { href: 'services', icon: 'book', label: 'Services', hint: 'Plan each Sunday', tint: 1 },
+    { href: 'performance', icon: 'stage', label: 'Performance', hint: 'Go live with tracks', tint: 1 },
+    { href: 'spaces', icon: 'chat', label: 'Spaces', hint: 'Chat with your groups', tint: 2 },
+    { href: 'register', icon: 'clipboard', label: 'Attendance', hint: 'Who came, who was late', tint: 0 },
+    { href: 'schedule', icon: 'calendar', label: 'When I serve', hint: 'My turns on the rota', tint: 4 },
+    { href: 'me', icon: 'user', label: 'My details', hint: 'Voice, instruments, contact', tint: 4 },
+    ...(leader ? [
+      { href: 'director', icon: 'chart', label: 'Director', hint: 'Replies and what needs you', tint: 0 },
+      { href: 'members', icon: 'users', label: 'People', hint: 'Everyone in the group', tint: 3 },
+      { href: 'teams', icon: 'star', label: 'Teams', hint: 'Choir, band, tech…', tint: 3 },
+      { href: 'directory', icon: 'id', label: 'Contact list', hint: 'Phones and emails', tint: 3 },
+      { href: 'invitations', icon: 'mail', label: 'Invite people', hint: 'Bring someone in', tint: 3 },
+      { href: 'structure', icon: 'gear', label: 'Set-up', hint: 'Departments and roles', tint: 3 },
+      { href: 'cells', icon: 'home', label: 'Home cells', hint: 'Small groups and visits', tint: 5 },
+      { href: 'network', icon: 'network', label: 'Network', hint: 'Linked churches', tint: 5 },
+    ] : []),
+  ]
   return (
     <div className="space-y-4">
-      <PageHero tone="navy" icon="home" title={<>Welcome{me ? `, ${me.display_name}` : ''}</>} art={<WelcomeArt className="w-full drop-shadow-2xl" />}
-        text="Everything for your worship team in one place. Pick a tile to get started.">
-        {waitingReply > 0 && <HeroChip icon="alert">{waitingReply} {waitingReply === 1 ? 'reply' : 'replies'} waiting for you</HeroChip>}
-        {oracle && <HeroChip icon="id">Member no. <span className="font-mono">{oracle}</span></HeroChip>}
-      </PageHero>
-
-      <nav aria-label="Quick start" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        {([['rehearsals', 'mic', 'Rehearsals', 'Your practice times', 0], ['songs', 'note', 'Songs', 'Words and keys', 1], ['services', 'book', 'Services', 'Plan Sunday', 1],
-          ['spaces', 'chat', 'Spaces', 'Chat with groups', 2], ['schedule', 'calendar', 'When I serve', 'My turns', 4], ['me', 'user', 'My details', 'Voice and contact', 5]] as const).map(([href, icon, label, hint, i]) => (
-          <Link key={href} href={`/w/${slug}/${href}`} className="group flex flex-col items-start gap-3 rounded-2xl bg-white p-4 shadow">
-            <IconTile name={icon} i={i} size={48} />
-            <span><span className="block font-bold text-slate-900">{label}</span><span className="block text-xs text-slate-500">{hint}</span></span>
+      <nav aria-label="Everything you can open" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        {launcher.map((t) => (
+          <Link key={t.href} href={`/w/${slug}/${t.href}`} className="group relative flex min-h-[10rem] flex-col items-start justify-between overflow-hidden rounded-2xl bg-white p-4 shadow">
+            <span aria-hidden className={`absolute -right-8 -top-8 h-28 w-28 rounded-full bg-gradient-to-br ${TINTS[t.tint].grad} opacity-15 transition-transform duration-300 group-hover:scale-150`} />
+            <IconTile name={t.icon} i={t.tint} size={64} />
+            <span className="relative"><span className="block text-lg font-extrabold text-slate-900">{t.label}</span><span className="block text-sm text-slate-500">{t.hint}</span></span>
           </Link>
         ))}
       </nav>
+
+      <PageHero tone="navy" icon="home" title={<>Welcome, {me?.display_name ?? 'friend'}</>} art={<WelcomeArt className="w-full drop-shadow-2xl" />}
+        text={<>{myRoles[0]?.name ? `${myRoles[0].name} · ` : ''}{ws.name}. Pick any tile above to get started.</>}>
+        {waitingReply > 0 && <HeroChip icon="alert">{waitingReply} {waitingReply === 1 ? 'reply' : 'replies'} waiting for you</HeroChip>}
+        {oracle && <HeroChip icon="id">Member no. <span className="font-mono">{oracle}</span></HeroChip>}
+      </PageHero>
 
       {importantNow.length > 0 && (
         <section aria-labelledby="h-ann" className="space-y-2">

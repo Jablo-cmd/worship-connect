@@ -5,11 +5,17 @@ import { mkdirSync } from 'node:fs'
 const out = process.env.LOOK_OUT ?? '/tmp/look'; mkdirSync(out, { recursive: true })
 const browser = await chromium.launch()
 const felix = await login(browser, 'felix')
-const shots = [['home', ''], ['rehearsals', '/rehearsals'], ['spaces', '/spaces'], ['songs', '/songs'], ['director', '/director'], ['people', '/members'], ['me', '/me']]
+const shots = [['home', ''], ['rehearsals', '/rehearsals'], ['spaces', '/spaces'], ['songs', '/songs'], ['director', '/director'], ['people', '/members'], ['me', '/me'], ['notifications', '/notifications'], ['register', '/register'], ['performance', '/performance']]
 for (const [n, p] of shots) { await felix.goto(`${BASE}/w/testband${p}`); await felix.waitForLoadState('networkidle'); await felix.waitForTimeout(700); await felix.screenshot({ path: `${out}/${n}.png` }) }
+// layout: the main menu is one even row, and its right edge lines up with the page content
+await felix.mouse.move(5, 5); await felix.goto(`${BASE}/w/testband/rehearsals`); await felix.waitForLoadState('networkidle'); await felix.waitForTimeout(300)
+const tiles = await felix.getByRole('navigation', { name: 'Main menu' }).getByRole('link').evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), r: r.right } }))
+check('main menu tiles share one row, one height, one width', new Set(tiles.map((t) => t.y)).size === 1 && new Set(tiles.map((t) => t.h)).size === 1 && Math.max(...tiles.map((t) => t.w)) - Math.min(...tiles.map((t) => t.w)) <= 1, JSON.stringify(tiles.map((t) => [t.y, t.w, t.h])))
+const mainBox = await felix.locator('main').boundingBox()
+check('menu spans the same width as the page content', Math.abs(tiles[tiles.length - 1].r - (mainBox.x + mainBox.width)) <= 40, `${Math.round(tiles[tiles.length - 1].r)} vs ${Math.round(mainBox.x + mainBox.width)}`)
 // magnetic: move the pointer near (not on) a sub-menu pill and expect it to lean toward the pointer
 await felix.goto(`${BASE}/w/testband/rehearsals`); await felix.waitForLoadState('networkidle')
-const pill = felix.getByRole('link', { name: 'Attendance' }).first(); const box = await pill.boundingBox()
+const pill = felix.getByRole('link', { name: 'Director' }).first(); const box = await pill.boundingBox()
 await felix.mouse.move(box.x + box.width + 40, box.y + box.height / 2); await felix.mouse.move(box.x + box.width + 30, box.y + box.height / 2, { steps: 6 }); await felix.waitForTimeout(200)
 const tf = await pill.evaluate((el) => el.parentElement.style.transform)
 check('menu pill leans toward a nearby pointer', /translate3d\((?!0px)/.test(tf), tf)

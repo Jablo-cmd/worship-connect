@@ -1,4 +1,5 @@
 import { getDisplayNumbers, getWorkspace } from '@/lib/workspace'
+import { PageHero, HeroLink, HeroChip } from '@/components/page-hero'
 import { MemberRow, type Assignment, type Member } from './member-row'
 import { loadScopes } from '@/lib/scopes'
 import type { PickRole } from '@/components/role-scope-picker'
@@ -39,7 +40,7 @@ export default async function MembersPage({ params, searchParams }: { params: Pr
   }))
   return (
     <section className="space-y-3">
-      <h1 className="text-xl font-semibold">Members ({list.length})</h1>
+      <PageHero compact tone="amber" icon="users" title={<>Members ({list.length})</>} text="Everyone in the group, with their teams and roles." />
       <form role="search" className="flex items-end gap-2">
         <label className="text-sm">Search by name or member number
           <input name="q" defaultValue={q} className="mt-1 block rounded border border-slate-300 px-3 py-1.5 text-sm" /></label>

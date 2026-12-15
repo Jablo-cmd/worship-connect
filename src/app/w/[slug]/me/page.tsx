@@ -1,4 +1,5 @@
 import { getMyMembership, getMyOracle, getWorkspace } from '@/lib/workspace'
+import { PageHero, HeroLink, HeroChip } from '@/components/page-hero'
 import { ProfileForm } from './profile-form'
 import { MusicProfileForm } from './music-form'
 
@@ -22,7 +23,7 @@ export default async function MyProfile({ params }: { params: Promise<{ slug: st
   const c = (contact.data ?? {}) as { phone?: string | null; contact_email?: string | null; preferred_method?: string | null }
   return (
     <section className="space-y-4">
-      <h1 className="text-xl font-semibold">My profile</h1>
+      <PageHero compact tone="sky" icon="user" title="My profile" text="Your voice part, instruments and contact details." />
       {oracle && <p className="text-sm text-slate-600">Your member number in {ws.name}: <span className="font-mono text-base font-semibold text-slate-900">{oracle}</span>. The letters at the front show your department. Quote it when a leader asks for your number. It is not a password.</p>}
       <p className="text-sm text-slate-600">Your name and contact details in <strong>{ws.name}</strong>. You are on {(teams.data ?? []).length} active {(teams.data ?? []).length === 1 ? 'team' : 'teams'}.</p>
       <ProfileForm slug={slug} campuses={(campuses.data ?? []) as { id: string; name: string }[]}

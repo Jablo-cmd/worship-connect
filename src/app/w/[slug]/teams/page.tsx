@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { PageHero, HeroLink, HeroChip } from '@/components/page-hero'
 import { getWorkspace } from '@/lib/workspace'
 
 type TeamRec = { id: string; name: string; category: string; department_id: string | null; ministry_id: string | null; campus_id: string | null }
@@ -18,7 +19,7 @@ export default async function TeamsPage({ params }: { params: Promise<{ slug: st
   const list = (teams.data ?? []) as TeamRec[]
   return (
     <section className="space-y-3">
-      <h1 className="text-xl font-semibold">Teams ({list.length})</h1>
+      <PageHero compact tone="amber" icon="star" title={<>Teams ({list.length})</>} text="Choir, band, tech and every other team." />
       <ul className="space-y-2">
         {list.map((t) => (
           <li key={t.id}>

@@ -1,4 +1,5 @@
 import { SPACES, SPACE_LABEL, getWorkspace } from '@/lib/workspace'
+import { PageHero } from '@/components/page-hero'
 import { StructureSection, type Item, type ParentOpt } from './section'
 
 type Rec = { id: string; name: string; campus_id?: string | null; ministry_id?: string | null; department_id?: string | null; category?: string | null; space?: string; code?: string | null }
@@ -19,10 +20,8 @@ export default async function StructurePage({ params }: { params: Promise<{ slug
   const opt = (letter: string, group: string, rs: Rec[]): ParentOpt[] => rs.map((r) => ({ value: `${letter}:${r.id}`, label: r.name, group }))
   return (
     <div className="space-y-4">
-      <div>
-        <h1 className="text-xl font-semibold">Structure</h1>
+      <PageHero compact tone="amber" icon="gear" title="Structure" />
         <p className="text-sm text-slate-600">Campuses, ministries, departments and teams are all optional. Departments such as Music, Finance and Operations get their own space on the home screen. Everyone placed in a department (through one of its teams) signs in with 2-step verification.</p>
-      </div>
       <StructureSection slug={slug} kind="campuses" title="Campuses" noun="campus" items={items(campuses)} />
       <StructureSection slug={slug} kind="ministries" title="Ministries" noun="ministry" items={items(ministries)} parents={opt('c', 'Campuses', campuses)} />
       <StructureSection slug={slug} kind="departments" title="Departments" noun="department" items={items(departments, true)} categories={CATEGORIES}

@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { PageHero, HeroLink, HeroChip } from '@/components/page-hero'
 import { getWorkspace } from '@/lib/workspace'
 import { fmtWhen } from '@/lib/tz'
 import type { RAccess } from '@/lib/rehearsals'
@@ -55,15 +56,12 @@ export default async function DirectorPage({ params }: { params: Promise<{ slug:
 
   return (
     <div className="space-y-4" data-testid="director-dashboard">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-xl font-semibold">Director dashboard</h1>
-        <div className="flex flex-wrap gap-2 text-sm">
-          <Link href={`/w/${slug}/rehearsals`} data-testid="dir-schedule" className="rounded bg-indigo-600 px-3 py-1.5 font-medium text-white">Schedule a rehearsal</Link>
-          <Link href={`/w/${slug}/members`} className="rounded border border-slate-300 px-3 py-1.5">People</Link>
-          <Link href={`/w/${slug}/teams`} className="rounded border border-slate-300 px-3 py-1.5">Teams</Link>
-          <Link href={`/w/${slug}/spaces`} className="rounded border border-slate-300 px-3 py-1.5">Send an announcement</Link>
-        </div>
-      </div>
+      <PageHero compact tone="rose" icon="chart" title="Director dashboard" text="Replies, attendance and what needs your attention.">
+        <HeroLink href={`/w/${slug}/rehearsals`} data-testid="dir-schedule" icon="plus">Schedule a rehearsal</HeroLink>
+        <HeroChip icon="users"><Link href={`/w/${slug}/members`}>People</Link></HeroChip>
+        <HeroChip icon="star"><Link href={`/w/${slug}/teams`}>Teams</Link></HeroChip>
+        <HeroChip icon="chat"><Link href={`/w/${slug}/spaces`}>Send an announcement</Link></HeroChip>
+      </PageHero>
       {failed && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-900">Some of this page could not be loaded. Please refresh. If it keeps happening, ask your administrator to check that the latest updates have been applied.</p>}
 
       <section aria-label="At a glance" className="grid grid-cols-2 gap-3 sm:grid-cols-4">

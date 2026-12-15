@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { PageHero, HeroLink, HeroChip } from '@/components/page-hero'
 import { getDisplayNumbers, getWorkspace } from '@/lib/workspace'
 
 type Mem = { id: string; display_name: string }
@@ -38,7 +39,7 @@ export default async function DirectoryPage({ params, searchParams }: { params: 
   const showTeams = (tms.data ?? []).length > 0 || !(teams.data ?? []).length
   return (
     <section className="space-y-4">
-      <h1 className="text-xl font-semibold">Directory</h1>
+      <PageHero compact tone="amber" icon="id" title="Directory" text="Phone numbers and emails of the people you work with." />
       <form className="flex flex-wrap items-end gap-2" role="search">
         <label className="text-sm">Search by name or member number
           <input name="q" defaultValue={q} className="mt-1 block rounded border border-slate-300 px-3 py-1.5 text-sm" /></label>

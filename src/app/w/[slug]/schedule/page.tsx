@@ -1,4 +1,5 @@
 import { MusicTabs } from '@/components/music-tabs'
+import { PageHero, HeroLink, HeroChip } from '@/components/page-hero'
 import Link from 'next/link'
 import { getMyMembership, getWorkspace } from '@/lib/workspace'
 import { fmtTime, fmtWhen } from '@/lib/tz'
@@ -28,7 +29,7 @@ export default async function SchedulePage({ params }: { params: Promise<{ slug:
   return (
     <div className="space-y-5">
       <MusicTabs slug={slug} here="schedule" />
-      <h1 className="text-xl font-semibold">When I serve</h1>
+      <PageHero compact tone="violet" icon="calendar" title="When I serve" text="Your turns on the rota, and the requests waiting for your answer." />
       {waiting.length > 0 && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm"><strong>{waiting.length}</strong> {waiting.length === 1 ? 'request is' : 'requests are'} waiting for your reply. Until you answer, your leader does not count you as confirmed.</p>}
       <section aria-labelledby="h-mine" className="space-y-2">
         <h2 id="h-mine" className="font-semibold">Where I am serving</h2>
